@@ -76,6 +76,47 @@ final class TracingExamplesTests: LoggerSpyTestCase {
         XCTAssertEqual(log.trace, tap)
     }
 
+    // MARK: - Errors and cancellation
+    
+    func test_checkoutService_logsErrorOfFailedCheckout() async throws {
+        let service = CheckoutService(checkout: { throw ExampleError.taskFailed })
+        await service.pay()
+        
+        XCTAssertEqual(spy.endEvents.first?.outcome?.kind, .failure)
+        let errorEvent = try XCTUnwrap(spy.errorEvents.first)
+        XCTAssertEqual(errorEvent.error as? ExampleError, .taskFailed)
+    }
+    
+    func test_checkoutService_doesNotLogErrorOfCancelledCheckout() async {
+        let (started, signal) = AsyncStream<Void>.makeStream()
+        let service = CheckoutService(checkout: {
+            signal.yield()
+            try await Task.sleep(nanoseconds: 5_000_000_000)
+        })
+        
+        let task = Task { await service.pay() }
+        for await _ in started { break }
+        task.cancel()
+        await task.value
+        
+        XCTAssertEqual(spy.endEvents.first?.outcome?.kind, .cancellation)
+        XCTAssertTrue(spy.errorEvents.isEmpty)
+    }
+    
+    // MARK: - Testing with scoped loggers
+    
+    func test_menuService_logsInsideOfSpan_withScopedLogger() async throws {
+        let logger = LoggerSpy()
+        
+        try await withLoggers([logger]) {
+            _ = try await MenuService(fetchMenu: { Menu(items: []) }).loadMenu()
+        }
+        
+        let span = try XCTUnwrap(logger.startEvents.first?.trace)
+        XCTAssertEqual(logger.genericEvents.first?.trace, span)
+        XCTAssertTrue(spy.calls.isEmpty, "Scoped logger must receive the logs instead of the global one")
+    }
+    
     // MARK: - Completion handler
 
     func test_addressLoader_logInCompletionBelongsToSpan() throws {
@@ -135,6 +176,17 @@ final class TracingExamplesTests: LoggerSpyTestCase {
         XCTAssertEqual(spy.genericEvents.map(\.level), [.info, .info])
     }
 
+    // MARK: - Availability check
+    
+    func test_menuParser_measuresParsingWhereSpansAreAvailable() {
+        let parser = MenuParser()
+        parser.parse()
+        
+        XCTAssertEqual(parser.parsedMenus, 1)
+        XCTAssertEqual(spy.startEvents.map(\.rawMessage.description), ["Parse menu"])
+        XCTAssertEqual(spy.endEvents.count, 1)
+    }
+    
     // MARK: - Logger that reads trace context
 
     func test_traceLogger_printsIDsOfSpanForEveryEventInsideOfIt() throws {

@@ -44,6 +44,26 @@ struct PayButton: Sendable {
     }
 }
 
+// MARK: - Errors and cancellation
+
+@available(iOS 13, macOS 10.15, tvOS 13, watchOS 6, *)
+struct CheckoutService: Sendable {
+    let checkout: @Sendable () async throws -> Void
+    
+    func pay() async {
+        do {
+            try await withSpan("Checkout") {
+                try await checkout()
+            }
+        } catch {
+            // A cancelled operation is not an error
+            if !Task.isCancelled {
+                log(error: error)
+            }
+        }
+    }
+}
+
 // MARK: - Completion handler
 
 protocol Geocoder {
@@ -100,5 +120,25 @@ struct OrderTracker {
 #endif
         BlackBox.info("Order tracked")
         BlackBox.logEnd(log)
+    }
+}
+
+// MARK: - Availability check
+
+final class MenuParser {
+    private(set) var parsedMenus = 0
+    
+    func parse() {
+        if #available(iOS 13, macOS 10.15, tvOS 13, watchOS 6, *) {
+            withSpan("Parse menu") {
+                parseMenu()
+            }
+        } else {
+            parseMenu()
+        }
+    }
+    
+    private func parseMenu() {
+        parsedMenus += 1
     }
 }
