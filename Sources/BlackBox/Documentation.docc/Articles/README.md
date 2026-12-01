@@ -77,6 +77,17 @@ BlackBox.info(
 ```
 
 
+## Tracing
+Measure an operation as a span. Logs written inside of it are linked to the span:
+```swift
+try await withSpan("Load menu") {
+    log(info: "Loading menu")
+    return try await fetchMenu()
+}
+```
+
+> Tip: For spans, linked logs and trace identifiers, see <doc:Tracing>
+
 ## Reading logs
 
 BlackBox redirects all received logs to loggers.
