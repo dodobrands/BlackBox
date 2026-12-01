@@ -13,7 +13,7 @@ import Foundation
 ///   - serviceInfo: to be deleted
 ///   - level: level of start and end logs
 ///   - category: Category of start and end logs. E.g. View Lifecycle.
-///   - fileID: The fileID where the span occurs. Containts module name and filename. The default is the fileID of the function where you call withSpan.
+///   - fileID: The fileID where the span occurs. Contains module name and filename. The default is the fileID of the function where you call withSpan.
 ///   - function: The function where the span occurs. The default is the function name from where you call withSpan.
 ///   - line: The line where the span occurs. The default is the line in function from where you call withSpan.
 ///   - operation: Code to measure
@@ -65,7 +65,7 @@ public func withSpan<R>(
 ///   - serviceInfo: to be deleted
 ///   - level: level of start and end logs
 ///   - category: Category of start and end logs. E.g. View Lifecycle.
-///   - fileID: The fileID where the span occurs. Containts module name and filename. The default is the fileID of the function where you call withSpan.
+///   - fileID: The fileID where the span occurs. Contains module name and filename. The default is the fileID of the function where you call withSpan.
 ///   - function: The function where the span occurs. The default is the function name from where you call withSpan.
 ///   - line: The line where the span occurs. The default is the line in function from where you call withSpan.
 ///   - operation: Code to measure

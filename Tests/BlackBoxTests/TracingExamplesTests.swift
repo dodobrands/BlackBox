@@ -54,7 +54,7 @@ final class TracingExamplesTests: LoggerSpyTestCase {
         let button = PayButton(checkout: { checkedOut.fulfill() })
 
         button.didTap()
-        wait(for: [checkedOut], timeout: timeout)
+        wait(for: [checkedOut], timeout: waitTimeout)
 
         let tap = try XCTUnwrap(startEvent(named: "Pay tap").trace)
         let checkout = try XCTUnwrap(startEvent(named: "Checkout").trace)
@@ -68,7 +68,7 @@ final class TracingExamplesTests: LoggerSpyTestCase {
         let button = PayButton(checkout: { checkedOut.fulfill() })
 
         button.didTap()
-        wait(for: [checkedOut], timeout: timeout)
+        wait(for: [checkedOut], timeout: waitTimeout)
 
         let tap = try XCTUnwrap(startEvent(named: "Pay tap").trace)
         let log = try XCTUnwrap(spy.genericEvents.first)
@@ -124,7 +124,7 @@ final class TracingExamplesTests: LoggerSpyTestCase {
         let loader = AddressLoader(geocoder: BackgroundGeocoder())
 
         loader.loadAddress { completed.fulfill() }
-        wait(for: [completed], timeout: timeout)
+        wait(for: [completed], timeout: waitTimeout)
 
         let span = try XCTUnwrap(startEvent(named: "Load address").trace)
         let log = try XCTUnwrap(spy.genericEvents.first)

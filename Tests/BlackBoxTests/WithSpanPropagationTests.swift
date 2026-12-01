@@ -16,7 +16,7 @@ final class WithSpanPropagationTests: LoggerSpyTestCase {
             BlackBox.log("After")
             finished.fulfill()
         }
-        wait(for: [finished], timeout: timeout)
+        wait(for: [finished], timeout: waitTimeout)
 
         let span = try XCTUnwrap(spy.startEvents.first?.trace)
         XCTAssertEqual(spy.genericEvents.map(\.trace), [span, nil])
@@ -38,7 +38,7 @@ final class WithSpanPropagationTests: LoggerSpyTestCase {
         }
         XCTAssertEqual(spy.calls.map(\.method), [.logStart, .logEnd], "Sync span must end before the task goes on")
         signal.yield()
-        wait(for: [finished], timeout: timeout)
+        wait(for: [finished], timeout: waitTimeout)
 
         let syncSpan = try XCTUnwrap(spy.startEvents.first?.trace)
         let child = try XCTUnwrap(spy.startEvents.last?.trace)

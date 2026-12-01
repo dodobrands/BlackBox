@@ -69,6 +69,9 @@ final class LoggerSpy: BBLoggerProtocol {
 
 /// Sends everything logged through the global instance to a ``LoggerSpy``
 class LoggerSpyTestCase: BlackBoxTestCase {
+    /// A wait ends as soon as its expectation is fulfilled, so the margin costs nothing and spares slow CI simulators
+    let waitTimeout: TimeInterval = 10
+    
     var spy: LoggerSpy { logger as! LoggerSpy }
 
     override func setUp() async throws {

@@ -172,6 +172,8 @@ extension BlackBox {
 
 extension BlackBox {
     /// Measurement start event
+    ///
+    /// Each measurement is a span: ``GenericEvent/trace`` holds a new context, nested in the span the event was created in.
     public class StartEvent: GenericEvent {
         /// Original unformatted message
         public let rawMessage: StaticString
@@ -237,6 +239,8 @@ extension BlackBox {
 
 extension BlackBox {
     /// Measurement end event
+    ///
+    /// Ends the span of its start event: ``GenericEvent/trace`` is the same as in ``startEvent``.
     public class EndEvent: GenericEvent {
         /// Original unformatted message
         public let rawMessage: StaticString
