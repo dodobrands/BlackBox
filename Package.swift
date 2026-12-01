@@ -1,4 +1,4 @@
-// swift-tools-version:6.2
+// swift-tools-version:6.4
 // The swift-tools-version declares the minimum version of Swift required to build this package.
 
 import PackageDescription
@@ -13,10 +13,10 @@ let exampleModuleName = "ExampleModule"
 let package = Package(
     name: packageName,
     platforms: [
-        .iOS(.v12),
-        .macOS(.v10_14),
-        .tvOS(.v12),
-        .watchOS(.v5)
+        .iOS("12.0"),
+        .macOS("10.14"),
+        .tvOS("12.0"),
+        .watchOS("5.0")
     ],
     products: [
         .library(
