@@ -1,6 +1,6 @@
 // swift-tools-version:6.4
 // The swift-tools-version declares the minimum version of Swift required to build this package.
-// 6.4 is required for the nonisolated(nonsending) overload of TaskLocal.withValue. SwiftPM doesn't offer this and later releases to older toolchains, they stay on previous ones.
+// The nonisolated(nonsending) overload of TaskLocal.withValue exists only in Swift 6.4 and newer. Older toolchains keep resolving to earlier releases.
 
 import PackageDescription
 
