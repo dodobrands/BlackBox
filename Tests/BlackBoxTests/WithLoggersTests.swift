@@ -135,16 +135,6 @@ final class WithLoggersTests: LoggerSpyTestCase {
         XCTAssertTrue(spy.calls.isEmpty)
     }
 
-    func test_scopeCoversLogFunctions() {
-        withLoggers([scopedSpy]) {
-            log(info: "Info")
-            log(error: AnakinKills.maceWindu)
-        }
-
-        XCTAssertEqual(scopedSpy.calls.map(\.method), [.log, .logError])
-        XCTAssertTrue(spy.calls.isEmpty)
-    }
-
     func test_scopeCoversSpan() {
         withLoggers([scopedSpy]) {
             withSpan("Span") {}

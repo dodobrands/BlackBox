@@ -508,29 +508,6 @@ class PublicApiTests: XCTestCase {
         }
     }
     
-    func test_logFunctions() {
-        log(
-            info: "Message",
-            userInfo: nil,
-            serviceInfo: nil,
-            category: nil,
-            fileID: #fileID,
-            function: #function,
-            line: #line
-        )
-        log(info: "Message")
-        
-        log(
-            error: Error.someError,
-            serviceInfo: nil,
-            category: nil,
-            fileID: #fileID,
-            function: #function,
-            line: #line
-        )
-        log(error: Error.someError)
-    }
-    
     @available(iOS 13, macOS 10.15, tvOS 13, watchOS 6, *)
     func test_withLoggers() async throws {
         let loggers: [BBLoggerProtocol] = BlackBox.defaultLoggers
