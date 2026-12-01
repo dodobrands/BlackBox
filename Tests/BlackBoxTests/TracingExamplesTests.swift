@@ -103,6 +103,21 @@ final class TracingExamplesTests: LoggerSpyTestCase {
         XCTAssertTrue(spy.errorEvents.isEmpty)
     }
     
+    func test_checkoutService_doesNotLogErrorOfSeparatelyCancelledTask() async {
+        let service = CheckoutService(checkout: {
+            let other = Task {
+                try await Task.sleep(nanoseconds: 5_000_000_000)
+            }
+            other.cancel()
+            try await other.value
+        })
+        await service.pay()
+        
+        XCTAssertFalse(Task.isCancelled, "Only the awaited task is cancelled")
+        XCTAssertEqual(spy.endEvents.first?.outcome?.kind, .cancellation)
+        XCTAssertTrue(spy.errorEvents.isEmpty)
+    }
+    
     // MARK: - Testing with scoped loggers
     
     func test_menuService_logsInsideOfSpan_withScopedLogger() async throws {

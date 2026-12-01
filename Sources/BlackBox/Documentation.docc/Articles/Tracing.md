@@ -97,7 +97,7 @@ BlackBox.TraceContext.withValue(nil) {
 
 The task is checked along with the error type, because cancellation often arrives as another error: `URLSession` throws `URLError.cancelled`, and your services may wrap it into errors of their own.
 
-If you log errors of the operation yourself, skip the cancelled ones. Otherwise each cancelled operation counts as an error:
+If you log errors of the operation yourself, skip the cancelled ones with the same rule. Otherwise each cancelled operation counts as an error:
 ```swift
 func pay() async {
     do {
@@ -106,7 +106,7 @@ func pay() async {
         }
     } catch {
         // A cancelled operation is not an error
-        if !Task.isCancelled {
+        if !(Task.isCancelled || error is CancellationError) {
             log(error: error)
         }
     }

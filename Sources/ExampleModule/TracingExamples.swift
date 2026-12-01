@@ -57,7 +57,7 @@ struct CheckoutService: Sendable {
             }
         } catch {
             // A cancelled operation is not an error
-            if !Task.isCancelled {
+            if !(Task.isCancelled || error is CancellationError) {
                 log(error: error)
             }
         }
