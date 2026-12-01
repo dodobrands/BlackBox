@@ -200,17 +200,55 @@ final class TracingExamplesTests: LoggerSpyTestCase {
     
     // MARK: - Completion handler
 
-    func test_addressLoader_logInCompletionBelongsToSpan() throws {
-        let completed = expectation(description: "Completion called")
-        let loader = AddressLoader(geocoder: BackgroundGeocoder())
+    func test_addressLoader_keepsSpanOpenUntilGeocoderAnswers() {
+        let geocoder = ManualGeocoder()
+        let loader = AddressLoader(geocoder: geocoder)
 
-        loader.loadAddress { completed.fulfill() }
-        wait(for: [completed], timeout: waitTimeout)
+        loader.loadAddress {}
+        XCTAssertEqual(spy.calls.map(\.method), [.logStart], "Span must not end before the geocoder answers")
+
+        geocoder.answer("Tatooine")
+        XCTAssertEqual(spy.calls.map(\.method), [.logStart, .log, .logEnd])
+    }
+
+    func test_addressLoader_logInCompletionHandlerBelongsToSpan() throws {
+        let geocoder = ManualGeocoder()
+        let loader = AddressLoader(geocoder: geocoder)
+
+        loader.loadAddress {}
+        XCTAssertNil(BlackBox.TraceContext.current, "The geocoder answers outside of the span")
+        geocoder.answer("Tatooine")
 
         let span = try XCTUnwrap(startEvent(named: "Load address").trace)
         let log = try XCTUnwrap(spy.genericEvents.first)
         XCTAssertEqual(log.message, "Address loaded")
+        XCTAssertEqual(log.userInfo?["address"] as? String, "Tatooine")
         XCTAssertEqual(log.trace, span)
+    }
+
+    func test_addressLoader_callsCompletionAfterSpanEnded() {
+        let geocoder = ManualGeocoder()
+        let loader = AddressLoader(geocoder: geocoder)
+        let spy = spy
+        var callsAtCompletion: [[LoggerSpy.Method]] = []
+
+        loader.loadAddress {
+            callsAtCompletion.append(spy.calls.map(\.method))
+        }
+        XCTAssertTrue(callsAtCompletion.isEmpty, "Completion must wait for the geocoder")
+
+        geocoder.answer("Tatooine")
+        XCTAssertEqual(callsAtCompletion, [[.logStart, .log, .logEnd]])
+    }
+
+    func test_addressLoader_measuresOnDefaultLevelOfWithSpan() throws {
+        let geocoder = ManualGeocoder()
+        AddressLoader(geocoder: geocoder).loadAddress {}
+        geocoder.answer("Tatooine")
+        withSpan("Reference") {}
+
+        let level = try startEvent(named: "Load address").level
+        XCTAssertEqual(level, try startEvent(named: "Reference").level)
     }
 
     // MARK: - New trace
@@ -337,11 +375,15 @@ final class TracingExamplesTests: LoggerSpyTestCase {
     }
 }
 
-/// Calls back on another queue, like a network client with completion handlers
-private struct BackgroundGeocoder: Geocoder {
-    func address(completion: @escaping @Sendable (String) -> Void) {
-        DispatchQueue.global().async {
-            completion("Tatooine")
-        }
+/// Answers when the test tells it to, like a network client that calls back later
+private final class ManualGeocoder: Geocoder {
+    private var completion: ((String) -> Void)?
+
+    func address(completion: @escaping (String) -> Void) {
+        self.completion = completion
+    }
+
+    func answer(_ address: String) {
+        completion?(address)
     }
 }

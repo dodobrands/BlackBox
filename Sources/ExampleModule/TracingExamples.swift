@@ -76,22 +76,21 @@ struct CheckoutService: Sendable {
 // MARK: - Completion handler
 
 protocol Geocoder {
-    func address(completion: @escaping @Sendable (String) -> Void)
+    func address(completion: @escaping (String) -> Void)
 }
 
 @available(iOS 13, macOS 10.15, tvOS 13, watchOS 6, *)
 struct AddressLoader {
     let geocoder: Geocoder
 
-    func loadAddress(completion: @escaping @Sendable () -> Void) {
-        withSpan("Load address") {
-            let trace = BlackBox.TraceContext.current
-            geocoder.address { address in
-                BlackBox.TraceContext.withValue(trace) {
-                    log(info: "Address loaded", userInfo: ["address": address])
-                }
-                completion()
+    func loadAddress(completion: @escaping () -> Void) {
+        let start = BlackBox.debugStart("Load address")
+        geocoder.address { address in
+            BlackBox.TraceContext.withValue(start.trace) {
+                BlackBox.info("Address loaded", userInfo: ["address": address])
             }
+            BlackBox.logEnd(start)
+            completion()
         }
     }
 }

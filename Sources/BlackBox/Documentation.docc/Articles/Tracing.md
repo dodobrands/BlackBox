@@ -66,18 +66,23 @@ The span is stored in a task local value, so it follows the code the same way:
 | `Task.detached`, GCD blocks, delegates, completion handlers | Lost |
 
 ### Completion handlers
-When the span is lost, capture ``BlackBox/BlackBox/TraceContext/current`` before leaving and restore it on return:
+`withSpan` can't measure an operation that finishes in a completion handler: the span ends when the closure of `withSpan` returns, and the handler is called later. Start the measurement with `BlackBox.debugStart` instead, then restore its span in the handler and end the measurement there:
 ```swift
-withSpan("Load address") {
-    let trace = BlackBox.TraceContext.current
+func loadAddress(completion: @escaping () -> Void) {
+    let start = BlackBox.debugStart("Load address")
     geocoder.address { address in
-        BlackBox.TraceContext.withValue(trace) {
-            log(info: "Address loaded", userInfo: ["address": address])
+        BlackBox.TraceContext.withValue(start.trace) {
+            BlackBox.info("Address loaded", userInfo: ["address": address])
         }
+        BlackBox.logEnd(start)
         completion()
     }
 }
 ```
+
+> Note: BlackBox events are not `Sendable`, so a `@Sendable` handler can't capture `start` in Swift 6 language mode. In that case wrap the call into `withCheckedContinuation` and measure it with asynchronous `withSpan`. The outcome of the operation is then reported in ``BlackBox/BlackBox/EndEvent/outcome``.
+
+In a GCD block, a delegate method or `Task.detached` the span is restored the same way: capture ``BlackBox/BlackBox/TraceContext/current`` before leaving and pass it to `BlackBox.TraceContext.withValue`.
 
 ### Starting a new trace
 Pass `nil` to make spans start a new trace, even if they are created inside of another span:
