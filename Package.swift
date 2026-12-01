@@ -13,11 +13,12 @@ let exampleModuleName = "ExampleModule"
 
 let package = Package(
     name: packageName,
+    // Versions are strings because tools 6.4 deprecates the constants of systems this old, while the minimums have to stay
     platforms: [
-        .iOS(.v12),
-        .macOS(.v10_14),
-        .tvOS(.v12),
-        .watchOS(.v5)
+        .iOS("12.0"),
+        .macOS("10.14"),
+        .tvOS("12.0"),
+        .watchOS("5.0")
     ],
     products: [
         .library(
