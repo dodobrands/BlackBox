@@ -114,23 +114,3 @@ func addTraceparent(to request: inout URLRequest) {
     guard let trace = BlackBox.TraceContext.current else { return }
     request.setValue("00-\(trace.traceID)-\(trace.spanID)-01", forHTTPHeaderField: "traceparent")
 }
-
-// MARK: - Availability check
-
-final class MenuParser {
-    private(set) var parsedMenus = 0
-    
-    func parse() {
-        if #available(iOS 13, macOS 10.15, tvOS 13, watchOS 6, *) {
-            withSpan("Parse menu") {
-                parseMenu()
-            }
-        } else {
-            parseMenu()
-        }
-    }
-    
-    private func parseMenu() {
-        parsedMenus += 1
-    }
-}

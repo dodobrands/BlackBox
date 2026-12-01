@@ -287,17 +287,6 @@ final class TracingExamplesTests: LoggerSpyTestCase {
         XCTAssertNil(request.value(forHTTPHeaderField: "traceparent"))
     }
 
-    // MARK: - Availability check
-    
-    func test_menuParser_measuresParsingWhereSpansAreAvailable() {
-        let parser = MenuParser()
-        parser.parse()
-        
-        XCTAssertEqual(parser.parsedMenus, 1)
-        XCTAssertEqual(spy.startEvents.map(\.rawMessage.description), ["Parse menu"])
-        XCTAssertEqual(spy.endEvents.count, 1)
-    }
-    
     // MARK: - Logger that reads trace context
 
     func test_traceLogger_printsIDsOfSpanForEveryEventInsideOfIt() throws {

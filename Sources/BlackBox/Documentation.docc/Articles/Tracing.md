@@ -8,8 +8,6 @@ Every log remembers the span it was written in. A logger can use it to show the 
 
 BlackBox creates trace and span identifiers itself, in [W3C Trace Context](https://www.w3.org/TR/trace-context/) format, and hands the same identifiers to every logger. Code that writes logs needs nothing but `import BlackBox`.
 
-> Important: Spans require iOS 13, macOS 10.15, tvOS 13 or watchOS 6. For details, see <doc:Tracing#Availability>.
-
 ## Measuring an operation
 Wrap an operation with `withSpan`:
 ```swift
@@ -224,25 +222,7 @@ func test_loadMenu_logsInsideOfSpan() async throws {
 `LoggerSpy` here is your own ``BBLoggerProtocol`` that remembers received events.
 
 ## Availability
-Spans rely on Swift Concurrency, which starts later than the systems BlackBox supports.
-
-| API | Available on |
-| --- | --- |
-| `withSpan`, `withLoggers`, `BlackBox.TraceContext.withValue` | iOS 13, macOS 10.15, tvOS 13, watchOS 6 |
-| `BlackBox.TraceContext.current`, `trace` of events | Every supported system |
-
-On older systems ``BlackBox/BlackBox/TraceContext/current`` is always `nil` and logs just have no trace.
-
-If your code supports older systems, check availability before starting a span:
-```swift
-if #available(iOS 13, macOS 10.15, tvOS 13, watchOS 6, *) {
-    withSpan("Parse menu") {
-        parseMenu()
-    }
-} else {
-    parseMenu()
-}
-```
+`withSpan`, `withLoggers` and `BlackBox.TraceContext.withValue` are marked `@available(iOS 13, macOS 10.15, tvOS 13, watchOS 6, *)`, because the package manifest declares older systems. Xcode 27 doesn't build for systems that old (see <doc:Installation>), so you don't have to check availability in your code.
 
 ## Topics
 
