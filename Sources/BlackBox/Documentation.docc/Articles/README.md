@@ -81,7 +81,7 @@ BlackBox.info(
 Measure an operation as a span. Logs written inside of it are linked to the span:
 ```swift
 try await withSpan("Load menu") {
-    log(info: "Loading menu")
+    BlackBox.info("Loading menu")
     return try await fetchMenu()
 }
 ```

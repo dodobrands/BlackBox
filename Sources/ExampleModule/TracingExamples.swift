@@ -15,7 +15,7 @@ struct MenuService: Sendable {
 
     func loadMenu() async throws -> Menu {
         try await withSpan("Load menu", level: .info) {
-            log(info: "Loading menu")
+            BlackBox.info("Loading menu")
             return try await fetchMenu()
         }
     }
@@ -35,7 +35,7 @@ final class PayButton {
 
     func didTap() {
         withSpan("Pay tap") {
-            log(info: "Pay tapped")
+            BlackBox.info("Pay tapped")
             checkoutTask = Task {
                 // Runs after "Pay tap" has ended and still belongs to it
                 do {
@@ -45,7 +45,7 @@ final class PayButton {
                 } catch {
                     // A cancelled operation is not an error
                     if !(Task.isCancelled || error is CancellationError) {
-                        log(error: error)
+                        BlackBox.log(error)
                     }
                 }
             }
@@ -67,7 +67,7 @@ struct CheckoutService: Sendable {
         } catch {
             // A cancelled operation is not an error
             if !(Task.isCancelled || error is CancellationError) {
-                log(error: error)
+                BlackBox.log(error)
             }
         }
     }
@@ -102,7 +102,7 @@ struct PushHandler {
     func handlePush() {
         BlackBox.TraceContext.withValue(nil) {
             withSpan("Handle push") {
-                log(info: "Push received")
+                BlackBox.info("Push received")
             }
         }
     }
@@ -113,22 +113,6 @@ struct PushHandler {
 func addTraceparent(to request: inout URLRequest) {
     guard let trace = BlackBox.TraceContext.current else { return }
     request.setValue("00-\(trace.traceID)-\(trace.spanID)-01", forHTTPHeaderField: "traceparent")
-}
-
-// MARK: - Name conflict
-
-struct OrderTracker {
-    func trackOrder() {
-        let log = BlackBox.debugStart("Track order")
-        // `log(info:)` can't be called here by its bare name: the local constant hides it
-#if compiler(>=6.3)
-        BlackBox::log(info: "Tracking order")
-#else
-        BlackBox.info("Tracking order")
-#endif
-        BlackBox.info("Order tracked")
-        BlackBox.logEnd(log)
-    }
 }
 
 // MARK: - Availability check

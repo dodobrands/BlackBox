@@ -232,7 +232,7 @@ final class WithLoggersTests: LoggerSpyTestCase {
                     await withLoggers([ownSpy]) {
                         BlackBox.log("Before", userInfo: ["index": index])
                         try? await Task.sleep(nanoseconds: UInt64.random(in: 0 ... 2_000_000))
-                        log(info: "After", userInfo: ["index": index])
+                        BlackBox.info("After", userInfo: ["index": index])
                     }
                     return (index, ownSpy.genericEvents.compactMap { $0.userInfo?["index"] as? Int })
                 }

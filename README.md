@@ -17,7 +17,7 @@ import BlackBox
 
 func loadMenu() async throws -> Menu {
     try await withSpan("Load menu") {
-        log(info: "Loading menu")
+        BlackBox.info("Loading menu")
         return try await fetchMenu()
     }
 }

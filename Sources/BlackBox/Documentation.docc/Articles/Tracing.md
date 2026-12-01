@@ -15,7 +15,7 @@ Wrap an operation with `withSpan`:
 ```swift
 func loadMenu() async throws -> Menu {
     try await withSpan("Load menu", level: .info) {
-        log(info: "Loading menu")
+        BlackBox.info("Loading menu")
         return try await fetchMenu()
     }
 }
@@ -29,14 +29,14 @@ func loadMenu() async throws -> Menu {
 
 A span started inside of another span becomes its child: it stays in the same trace and remembers its parent. A span started outside of spans begins a new trace.
 
-Logs written inside of the operation belong to the span. This is true for ``log(info:userInfo:serviceInfo:category:fileID:function:line:)``, for ``log(error:serviceInfo:category:fileID:function:line:)`` and for every method of ``BlackBox/BlackBox`` you already use.
+Logs written inside of the operation belong to the span. Write them with the methods of ``BlackBox/BlackBox`` you already use.
 
 ### Synchronous code
 `withSpan` doesn't force your code to be asynchronous. There is a synchronous version, and a `Task` created inside of it inherits the span:
 ```swift
 func didTap() {
     withSpan("Pay tap") {
-        log(info: "Pay tapped")
+        BlackBox.info("Pay tapped")
         checkoutTask = Task {
             // Runs after "Pay tap" has ended and still belongs to it
             do {
@@ -46,7 +46,7 @@ func didTap() {
             } catch {
                 // A cancelled operation is not an error
                 if !(Task.isCancelled || error is CancellationError) {
-                    log(error: error)
+                    BlackBox.log(error)
                 }
             }
         }
@@ -89,7 +89,7 @@ Pass `nil` to make spans start a new trace, even if they are created inside of a
 ```swift
 BlackBox.TraceContext.withValue(nil) {
     withSpan("Handle push") {
-        log(info: "Push received")
+        BlackBox.info("Push received")
     }
 }
 ```
@@ -115,7 +115,7 @@ func pay() async {
     } catch {
         // A cancelled operation is not an error
         if !(Task.isCancelled || error is CancellationError) {
-            log(error: error)
+            BlackBox.log(error)
         }
     }
 }
@@ -130,19 +130,6 @@ func addTraceparent(to request: inout URLRequest) {
 }
 ```
 Description of ``BlackBox/BlackBox/TraceID`` is 32 lowercase hex digits and description of ``BlackBox/BlackBox/SpanID`` is 16, just as the header needs. The last part of the header is trace flags: `01` marks the request as sampled. BlackBox itself doesn't sample anything, so choose the flags together with your backend.
-
-## Name conflict with log
-`log(info:)` and `log(error:)` are global functions. Anything else named `log` hides them: a local constant, a property or a method of the type you are in.
-```swift
-let log = BlackBox.debugStart("Track order")
-log(info: "Tracking order") // error: cannot call value of non-function type
-```
-The conflict is always a compilation error, a call never goes to a wrong place silently. There are three ways out:
-- rename what hides the function, e.g. `let measurement = BlackBox.debugStart("Track order")`;
-- name the module with a module selector, available since Swift 6.3: `BlackBox::log(info: "Tracking order")`;
-- call `BlackBox.info("Tracking order")`: it is linked to the span the same way.
-
-> Note: `BlackBox.log(info:)` doesn't compile. `BlackBox` followed by a dot is the class, not the module.
 
 ## Existing code
 Nothing has to be rewritten. `BlackBox.log`, `BlackBox.debug`, `BlackBox.info` and errors are linked to the span they are called in.
@@ -242,7 +229,7 @@ Spans rely on Swift Concurrency, which starts later than the systems BlackBox su
 | API | Available on |
 | --- | --- |
 | `withSpan`, `withLoggers`, `BlackBox.TraceContext.withValue` | iOS 13, macOS 10.15, tvOS 13, watchOS 6 |
-| `log(info:)`, `log(error:)`, `BlackBox.TraceContext.current`, `trace` of events | Every supported system |
+| `BlackBox.TraceContext.current`, `trace` of events | Every supported system |
 
 On older systems ``BlackBox/BlackBox/TraceContext/current`` is always `nil` and logs just have no trace.
 
@@ -262,10 +249,6 @@ if #available(iOS 13, macOS 10.15, tvOS 13, watchOS 6, *) {
 ### Spans
 - ``withSpan(_:userInfo:serviceInfo:level:category:fileID:function:line:operation:)-87hy8``
 - ``withSpan(_:userInfo:serviceInfo:level:category:fileID:function:line:operation:)-1i4tc``
-
-### Logs
-- ``log(info:userInfo:serviceInfo:category:fileID:function:line:)``
-- ``log(error:serviceInfo:category:fileID:function:line:)``
 
 ### Trace context
 - ``BlackBox/BlackBox/TraceContext``

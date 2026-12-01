@@ -287,14 +287,6 @@ final class TracingExamplesTests: LoggerSpyTestCase {
         XCTAssertNil(request.value(forHTTPHeaderField: "traceparent"))
     }
 
-    // MARK: - Name conflict
-
-    func test_orderTracker_logsNextToLocalNamedLog() {
-        OrderTracker().trackOrder()
-        XCTAssertEqual(spy.genericEvents.map(\.message), ["Tracking order", "Order tracked"])
-        XCTAssertEqual(spy.genericEvents.map(\.level), [.info, .info])
-    }
-
     // MARK: - Availability check
     
     func test_menuParser_measuresParsingWhereSpansAreAvailable() {
@@ -313,11 +305,11 @@ final class TracingExamplesTests: LoggerSpyTestCase {
         let logger = TraceLogger { lines.append($0) }
 
         withLoggers([logger, spy]) {
-            log(info: "Before")
+            BlackBox.info("Before")
             withSpan("Outer") {
-                log(info: "Inside outer")
+                BlackBox.info("Inside outer")
                 try? withSpan("Inner") {
-                    log(error: AnakinKills.maceWindu)
+                    BlackBox.log(AnakinKills.maceWindu)
                     throw AnakinKills.maceWindu
                 }
             }

@@ -67,7 +67,7 @@ private enum ExportRoute: Equatable {
 @available(iOS 13, macOS 10.15, tvOS 13, watchOS 6, *)
 private func requestCheck(_ check: @Sendable () async throws -> Void) async throws {
     try await withSpan("Check version", serviceInfo: ExportRoute.tracingOnly, level: .info) {
-        log(info: "Checking version", serviceInfo: ExportRoute.everywhere)
+        BlackBox.info("Checking version", serviceInfo: ExportRoute.everywhere)
         try await check()
     }
 }
