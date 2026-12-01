@@ -37,14 +37,17 @@ Logs written inside of the operation belong to the span. This is true for ``log(
 func didTap() {
     withSpan("Pay tap") {
         log(info: "Pay tapped")
-        Task {
+        checkoutTask = Task {
             // Runs after "Pay tap" has ended and still belongs to it
             do {
                 try await withSpan("Checkout") {
                     try await checkout()
                 }
             } catch {
-                log(error: error)
+                // A cancelled operation is not an error
+                if !(Task.isCancelled || error is CancellationError) {
+                    log(error: error)
+                }
             }
         }
     }

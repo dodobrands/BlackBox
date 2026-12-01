@@ -48,34 +48,80 @@ final class TracingExamplesTests: LoggerSpyTestCase {
     }
 
     // MARK: - Synchronous code that starts a task
-
-    func test_payButton_taskBelongsToSpanOfTap() throws {
-        let checkedOut = expectation(description: "Checkout finished")
-        let button = PayButton(checkout: { checkedOut.fulfill() })
-
+    
+    @MainActor
+    func test_payButton_taskBelongsToSpanOfTap() async throws {
+        let button = PayButton(checkout: {})
+        
         button.didTap()
-        wait(for: [checkedOut], timeout: waitTimeout)
-
+        await button.checkoutTask?.value
+        
         let tap = try XCTUnwrap(startEvent(named: "Pay tap").trace)
         let checkout = try XCTUnwrap(startEvent(named: "Checkout").trace)
         XCTAssertNil(tap.parentSpanID)
         XCTAssertEqual(checkout.traceID, tap.traceID)
         XCTAssertEqual(checkout.parentSpanID, tap.spanID)
     }
-
-    func test_payButton_logBelongsToSpanOfTap() throws {
-        let checkedOut = expectation(description: "Checkout finished")
-        let button = PayButton(checkout: { checkedOut.fulfill() })
-
+    
+    @MainActor
+    func test_payButton_logBelongsToSpanOfTap() async throws {
+        let button = PayButton(checkout: {})
+        
         button.didTap()
-        wait(for: [checkedOut], timeout: waitTimeout)
-
+        await button.checkoutTask?.value
+        
         let tap = try XCTUnwrap(startEvent(named: "Pay tap").trace)
         let log = try XCTUnwrap(spy.genericEvents.first)
         XCTAssertEqual(log.message, "Pay tapped")
         XCTAssertEqual(log.trace, tap)
     }
-
+    
+    @MainActor
+    func test_payButton_logsErrorOfFailedCheckoutInSpanOfTap() async throws {
+        let button = PayButton(checkout: { throw ExampleError.taskFailed })
+        
+        button.didTap()
+        await button.checkoutTask?.value
+        
+        let tap = try XCTUnwrap(startEvent(named: "Pay tap").trace)
+        let errorEvent = try XCTUnwrap(spy.errorEvents.first)
+        XCTAssertEqual(errorEvent.error as? ExampleError, .taskFailed)
+        XCTAssertEqual(errorEvent.trace, tap)
+        XCTAssertEqual(spy.endEvents.last?.outcome?.kind, .failure)
+    }
+    
+    @MainActor
+    func test_payButton_doesNotLogErrorOfCancelledCheckout() async throws {
+        let (started, signal) = AsyncStream<Void>.makeStream()
+        let button = PayButton(checkout: {
+            signal.yield()
+            do {
+                try await Task.sleep(nanoseconds: 5_000_000_000)
+            } catch {
+                throw ExampleError.taskFailed
+            }
+        })
+        
+        button.didTap()
+        for await _ in started { break }
+        button.checkoutTask?.cancel()
+        await button.checkoutTask?.value
+        
+        XCTAssertEqual(spy.endEvents.last?.outcome?.kind, .cancellation)
+        XCTAssertTrue(spy.errorEvents.isEmpty)
+    }
+    
+    @MainActor
+    func test_payButton_doesNotLogCancellationErrorOfAnotherTask() async throws {
+        let button = PayButton(checkout: { throw CancellationError() })
+        
+        button.didTap()
+        await button.checkoutTask?.value
+        
+        XCTAssertEqual(spy.endEvents.last?.outcome?.kind, .cancellation)
+        XCTAssertTrue(spy.errorEvents.isEmpty)
+    }
+    
     // MARK: - Errors and cancellation
     
     func test_checkoutService_logsErrorOfFailedCheckout() async throws {
@@ -92,6 +138,26 @@ final class TracingExamplesTests: LoggerSpyTestCase {
         let service = CheckoutService(checkout: {
             signal.yield()
             try await Task.sleep(nanoseconds: 5_000_000_000)
+        })
+        
+        let task = Task { await service.pay() }
+        for await _ in started { break }
+        task.cancel()
+        await task.value
+        
+        XCTAssertEqual(spy.endEvents.first?.outcome?.kind, .cancellation)
+        XCTAssertTrue(spy.errorEvents.isEmpty)
+    }
+    
+    func test_checkoutService_doesNotLogDomainErrorOfCancelledCheckout() async {
+        let (started, signal) = AsyncStream<Void>.makeStream()
+        let service = CheckoutService(checkout: {
+            signal.yield()
+            do {
+                try await Task.sleep(nanoseconds: 5_000_000_000)
+            } catch {
+                throw ExampleError.taskFailed
+            }
         })
         
         let task = Task { await service.pay() }

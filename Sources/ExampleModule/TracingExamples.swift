@@ -24,20 +24,29 @@ struct MenuService: Sendable {
 // MARK: - Synchronous code that starts a task
 
 @available(iOS 13, macOS 10.15, tvOS 13, watchOS 6, *)
-struct PayButton: Sendable {
-    let checkout: @Sendable () async throws -> Void
+@MainActor
+final class PayButton {
+    private let checkout: @Sendable () async throws -> Void
+    private(set) var checkoutTask: Task<Void, Never>?
+
+    init(checkout: @escaping @Sendable () async throws -> Void) {
+        self.checkout = checkout
+    }
 
     func didTap() {
         withSpan("Pay tap") {
             log(info: "Pay tapped")
-            Task {
+            checkoutTask = Task {
                 // Runs after "Pay tap" has ended and still belongs to it
                 do {
                     try await withSpan("Checkout") {
                         try await checkout()
                     }
                 } catch {
-                    log(error: error)
+                    // A cancelled operation is not an error
+                    if !(Task.isCancelled || error is CancellationError) {
+                        log(error: error)
+                    }
                 }
             }
         }
