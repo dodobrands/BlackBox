@@ -22,6 +22,10 @@ extension BlackBox {
         public let category: String?
         /// Parent log of current log. May be useful for traces.
         public let parentEvent: GenericEvent?
+        /// Trace context captured when the event was created. `nil` outside of spans.
+        ///
+        /// ``StartEvent`` holds the context of the span it starts, and ``EndEvent`` the context of the span it ends.
+        public let trace: BlackBox.TraceContext?
         /// From where log originated
         public let source: Source
 
@@ -34,6 +38,7 @@ extension BlackBox {
             level: BBLogLevel = .debug,
             category: String? = nil,
             parentEvent: GenericEvent? = nil,
+            trace: BlackBox.TraceContext? = .current,
             source: Source
         ) {
             self.id = id
@@ -44,6 +49,7 @@ extension BlackBox {
             self.level = level
             self.category = category
             self.parentEvent = parentEvent
+            self.trace = trace
             self.source = source
         }
         
@@ -56,6 +62,7 @@ extension BlackBox {
             level: BBLogLevel = .debug,
             category: String? = nil,
             parentEvent: GenericEvent? = nil,
+            trace: BlackBox.TraceContext? = .current,
             fileID: StaticString = #fileID,
             function: StaticString = #function,
             line: UInt = #line
@@ -69,6 +76,7 @@ extension BlackBox {
                 level: level,
                 category: category,
                 parentEvent: parentEvent,
+                trace: trace,
                 source: .init(
                     fileID: fileID,
                     function: function,
@@ -96,6 +104,7 @@ extension BlackBox {
             serviceInfo: BBServiceInfo? = nil,
             category: String? = nil,
             parentEvent: GenericEvent? = nil,
+            trace: BlackBox.TraceContext? = .current,
             source: Source
         ) {
             self.error = error
@@ -126,6 +135,7 @@ extension BlackBox {
                 level: error.level,
                 category: category,
                 parentEvent: parentEvent,
+                trace: trace,
                 source: source
             )
         }
@@ -137,6 +147,7 @@ extension BlackBox {
             serviceInfo: BBServiceInfo? = nil,
             category: String? = nil,
             parentEvent: GenericEvent? = nil,
+            trace: BlackBox.TraceContext? = .current,
             fileID: StaticString = #fileID,
             function: StaticString = #function,
             line: UInt = #line
@@ -148,6 +159,7 @@ extension BlackBox {
                 serviceInfo: serviceInfo,
                 category: category,
                 parentEvent: parentEvent,
+                trace: trace,
                 source: .init(
                     fileID: fileID,
                     function: function,
@@ -185,6 +197,8 @@ extension BlackBox {
                 level: level,
                 category: category,
                 parentEvent: parentEvent,
+                // Each measurement is a span of its own, nested in the one it was started in
+                trace: .child(of: .current),
                 source: source
             )
         }
@@ -233,6 +247,9 @@ extension BlackBox {
         /// Duration between end event and start event
         public let duration: TimeInterval
         
+        /// How the measured operation finished. `nil` when the measurement was ended manually.
+        public let outcome: Outcome?
+        
         public init(
             id: UUID = .init(),
             timestamp: Date = .init(),
@@ -242,11 +259,13 @@ extension BlackBox {
             serviceInfo: BBServiceInfo? = nil,
             level: BBLogLevel = .debug,
             category: String? = nil,
+            outcome: Outcome? = nil,
             source: Source
         ) {
             self.rawMessage = message ?? startEvent.rawMessage
             self.startEvent = startEvent
             self.duration = timestamp.timeIntervalSince(startEvent.timestamp)
+            self.outcome = outcome
             
             let message = "End: \(rawMessage)"
             super.init(
@@ -258,6 +277,7 @@ extension BlackBox {
                 level: level,
                 category: category,
                 parentEvent: startEvent,
+                trace: startEvent.trace,
                 source: source
             )
         }
@@ -271,6 +291,7 @@ extension BlackBox {
             serviceInfo: BBServiceInfo? = nil,
             level: BBLogLevel = .debug,
             category: String? = nil,
+            outcome: Outcome? = nil,
             fileID: StaticString = #fileID,
             function: StaticString = #function,
             line: UInt = #line
@@ -284,6 +305,7 @@ extension BlackBox {
                 serviceInfo: serviceInfo,
                 level: level,
                 category: category,
+                outcome: outcome,
                 source: .init(
                     fileID: fileID,
                     function: function,
@@ -291,6 +313,18 @@ extension BlackBox {
                 )
             )
         }
+    }
+}
+
+extension BlackBox.EndEvent {
+    /// How the measured operation finished
+    public enum Outcome: Sendable {
+        /// Operation returned a value
+        case success
+        /// Operation threw an error
+        case failure(any Error)
+        /// Operation threw an error because it was cancelled
+        case cancellation(any Error)
     }
 }
 
