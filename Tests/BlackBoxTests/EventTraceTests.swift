@@ -21,6 +21,12 @@ final class EventTraceTests: LoggerSpyTestCase {
         XCTAssertEqual(spy.genericEvents.first?.trace, context)
     }
 
+    func test_genericEvent_levelInFuncName_outsideOfContext_hasNoTrace() {
+        BlackBox.debug("Debug")
+        BlackBox.info("Info")
+        XCTAssertEqual(spy.genericEvents.map(\.trace), [nil, nil])
+    }
+
     func test_genericEvent_levelInFuncName_capturesCurrentContext() {
         BlackBox.TraceContext.withValue(context) {
             BlackBox.debug("Debug")

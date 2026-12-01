@@ -242,6 +242,15 @@ final class WithSpanTests: LoggerSpyTestCase {
         XCTAssertEqual(spy.errorEvents.first?.trace, trace)
     }
 
+    func test_debugAndInfoInsideOperation_belongToSpan() throws {
+        withSpan("Test") {
+            BlackBox.debug("Debug")
+            BlackBox.info("Info")
+        }
+        let trace = try XCTUnwrap(spy.startEvents.first?.trace)
+        XCTAssertEqual(spy.genericEvents.map(\.trace), [trace, trace])
+    }
+
     func test_logAfterRootSpan_hasNoTrace() throws {
         withSpan("Test") {}
         BlackBox.log("After")
