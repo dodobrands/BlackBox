@@ -46,7 +46,7 @@ extension BlackBox {
         function: StaticString = #function,
         line: UInt = #line
     ) {
-        BlackBox.instance.log(
+        BlackBox.current.log(
             message,
             userInfo: userInfo,
             serviceInfo: serviceInfo,
@@ -77,7 +77,7 @@ extension BlackBox {
         function: StaticString = #function,
         line: UInt = #line
     ) {
-        BlackBox.instance.log(
+        BlackBox.current.log(
             error,
             serviceInfo: serviceInfo,
             category: category,
@@ -112,7 +112,7 @@ extension BlackBox {
         function: StaticString = #function,
         line: UInt = #line
     ) -> StartEvent {
-        BlackBox.instance.logStart(
+        BlackBox.current.logStart(
             message,
             userInfo: userInfo,
             serviceInfo: serviceInfo,
@@ -130,7 +130,7 @@ extension BlackBox {
     public static func logStart(
         _ event: StartEvent
     ) {
-        BlackBox.instance.logStart(event)
+        BlackBox.current.logStart(event)
     }
     
     /// Logs measurement end
@@ -154,12 +154,13 @@ extension BlackBox {
         function: StaticString = #function,
         line: UInt = #line
     ) {
-        BlackBox.instance.logEnd(
+        BlackBox.current.logEnd(
             event,
             message: message,
             userInfo: userInfo,
             serviceInfo: serviceInfo,
             category: category,
+            outcome: nil,
             fileID: fileID,
             function: function,
             line: line
@@ -171,7 +172,7 @@ extension BlackBox {
     public static func logEnd(
         _ event: EndEvent
     ) {
-        BlackBox.instance.logEnd(event)
+        BlackBox.current.logEnd(event)
     }
 
     // MARK: - Level in function name
@@ -196,7 +197,7 @@ extension BlackBox {
         function: StaticString = #function,
         line: UInt = #line
     ) {
-        BlackBox.instance.log(
+        BlackBox.current.log(
             message,
             userInfo: userInfo,
             serviceInfo: serviceInfo,
@@ -229,7 +230,7 @@ extension BlackBox {
         function: StaticString = #function,
         line: UInt = #line
     ) {
-        BlackBox.instance.log(
+        BlackBox.current.log(
             message,
             userInfo: userInfo,
             serviceInfo: serviceInfo,
@@ -263,7 +264,7 @@ extension BlackBox {
         function: StaticString = #function,
         line: UInt = #line
     ) -> StartEvent {
-        BlackBox.instance.logStart(
+        BlackBox.current.logStart(
             message,
             userInfo: userInfo,
             serviceInfo: serviceInfo,
@@ -297,7 +298,7 @@ extension BlackBox {
         function: StaticString = #function,
         line: UInt = #line
     ) -> StartEvent {
-        BlackBox.instance.logStart(
+        BlackBox.current.logStart(
             message,
             userInfo: userInfo,
             serviceInfo: serviceInfo,
@@ -410,6 +411,7 @@ extension BlackBox {
         userInfo: BBUserInfo?,
         serviceInfo: BBServiceInfo?,
         category: String?,
+        outcome: BlackBox.EndEvent.Outcome?,
         fileID: StaticString,
         function: StaticString,
         line: UInt
@@ -426,6 +428,7 @@ extension BlackBox {
             serviceInfo: serviceInfo,
             level: startEvent.level,
             category: category,
+            outcome: outcome,
             source: source
         )
         

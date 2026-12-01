@@ -321,6 +321,211 @@ class PublicApiTests: XCTestCase {
         logger.logEnd(endEvent)
     }
     
+    func test_traceContext() {
+        let context: BlackBox.TraceContext? = BlackBox.TraceContext.current
+        
+        let _: BlackBox.TraceID? = context?.traceID
+        let _: BlackBox.SpanID? = context?.spanID
+        let _: BlackBox.SpanID? = context?.parentSpanID
+        let _: String? = context?.traceID.description
+        let _: String? = context?.spanID.description
+        
+        func isSendableAndHashable<T: Sendable & Hashable>(_ type: T.Type) {}
+        isSendableAndHashable(BlackBox.TraceContext.self)
+        isSendableAndHashable(BlackBox.TraceID.self)
+        isSendableAndHashable(BlackBox.SpanID.self)
+        
+        func isCustomStringConvertible<T: CustomStringConvertible>(_ type: T.Type) {}
+        isCustomStringConvertible(BlackBox.TraceID.self)
+        isCustomStringConvertible(BlackBox.SpanID.self)
+    }
+    
+    @available(iOS 13, macOS 10.15, tvOS 13, watchOS 6, *)
+    func test_traceContext_withValue() async throws {
+        let context: BlackBox.TraceContext? = nil
+        
+        let _: Int = BlackBox.TraceContext.withValue(context) { 1 }
+        let _: Int = try BlackBox.TraceContext.withValue(context) { () throws -> Int in 1 }
+        BlackBox.TraceContext.withValue(context) { 1 }
+        
+        let _: Int = await BlackBox.TraceContext.withValue(context) {
+            await Task.yield()
+            return 1
+        }
+        let _: Int = try await BlackBox.TraceContext.withValue(context) { () async throws -> Int in
+            await Task.yield()
+            return 1
+        }
+    }
+    
+    func test_events_traceAndOutcome() {
+        let source = BlackBox.GenericEvent.Source(
+            fileID: #fileID,
+            function: #function,
+            line: #line
+        )
+        
+        let genericEvent = BlackBox.GenericEvent(
+            id: UUID(),
+            timestamp: Date(),
+            "Message",
+            userInfo: nil,
+            serviceInfo: nil,
+            level: .debug,
+            category: nil,
+            parentEvent: nil,
+            trace: nil,
+            source: source
+        )
+        let _: BlackBox.TraceContext? = genericEvent.trace
+        
+        let _ = BlackBox.GenericEvent(
+            id: UUID(),
+            timestamp: Date(),
+            "Message",
+            userInfo: nil,
+            serviceInfo: nil,
+            level: .debug,
+            category: nil,
+            parentEvent: nil,
+            trace: nil,
+            fileID: #fileID,
+            function: #function,
+            line: #line
+        )
+        
+        let _ = BlackBox.ErrorEvent(
+            id: UUID(),
+            timestamp: Date(),
+            error: Error.someError,
+            serviceInfo: nil,
+            category: nil,
+            parentEvent: nil,
+            trace: nil,
+            source: source
+        )
+        
+        let _ = BlackBox.ErrorEvent(
+            id: UUID(),
+            timestamp: Date(),
+            error: Error.someError,
+            serviceInfo: nil,
+            category: nil,
+            parentEvent: nil,
+            trace: nil,
+            fileID: #fileID,
+            function: #function,
+            line: #line
+        )
+        
+        let startEvent = BlackBox.StartEvent("Message")
+        let _: BlackBox.TraceContext? = startEvent.trace
+        
+        let endEvent = BlackBox.EndEvent(
+            id: UUID(),
+            timestamp: Date(),
+            message: nil,
+            startEvent: startEvent,
+            userInfo: nil,
+            serviceInfo: nil,
+            level: .debug,
+            category: nil,
+            outcome: nil,
+            source: source
+        )
+        let _: BlackBox.TraceContext? = endEvent.trace
+        let outcome: BlackBox.EndEvent.Outcome? = endEvent.outcome
+        
+        let _ = BlackBox.EndEvent(
+            id: UUID(),
+            timestamp: Date(),
+            message: nil,
+            startEvent: startEvent,
+            userInfo: nil,
+            serviceInfo: nil,
+            level: .debug,
+            category: nil,
+            outcome: BlackBox.EndEvent.Outcome.success,
+            fileID: #fileID,
+            function: #function,
+            line: #line
+        )
+        
+        // Exhaustive on purpose: a new case must break this test, as it breaks loggers
+        switch outcome {
+        case .success:
+            break
+        case .failure(let error):
+            let _: any Swift.Error = error
+        case .cancellation(let error):
+            let _: any Swift.Error = error
+        case nil:
+            break
+        }
+        
+        let _ = BlackBox.EndEvent.Outcome.failure(Error.someError)
+        let _ = BlackBox.EndEvent.Outcome.cancellation(Error.someError)
+        
+        func isSendable<T: Sendable>(_ type: T.Type) {}
+        isSendable(BlackBox.EndEvent.Outcome.self)
+    }
+    
+    @available(iOS 13, macOS 10.15, tvOS 13, watchOS 6, *)
+    func test_withSpan() async throws {
+        let _: Int = withSpan(
+            "Message",
+            userInfo: nil,
+            serviceInfo: nil,
+            level: .debug,
+            category: nil,
+            fileID: #fileID,
+            function: #function,
+            line: #line
+        ) {
+            1
+        }
+        
+        let _: Int = try withSpan("Message") { () throws -> Int in 1 }
+        withSpan("Message") { 1 }
+        
+        let _: Int = await withSpan(
+            "Message",
+            userInfo: nil,
+            serviceInfo: nil,
+            level: .debug,
+            category: nil,
+            fileID: #fileID,
+            function: #function,
+            line: #line
+        ) {
+            await Task.yield()
+            return 1
+        }
+        
+        let _: Int = try await withSpan("Message") { () async throws -> Int in
+            await Task.yield()
+            return 1
+        }
+    }
+    
+    @available(iOS 13, macOS 10.15, tvOS 13, watchOS 6, *)
+    func test_withLoggers() async throws {
+        let loggers: [BBLoggerProtocol] = BlackBox.defaultLoggers
+        
+        let _: Int = withLoggers(loggers) { 1 }
+        let _: Int = try withLoggers(loggers) { () throws -> Int in 1 }
+        withLoggers(loggers) { 1 }
+        
+        let _: Int = await withLoggers(loggers) {
+            await Task.yield()
+            return 1
+        }
+        let _: Int = try await withLoggers(loggers) { () async throws -> Int in
+            await Task.yield()
+            return 1
+        }
+    }
+    
     func test_format() {
         let format = BBLogFormat(
             userInfoFormatOptions: [.fragmentsAllowed],

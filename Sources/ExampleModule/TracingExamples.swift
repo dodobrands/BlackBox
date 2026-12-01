@@ -1,0 +1,116 @@
+import Foundation
+import BlackBox
+
+// Code of the Tracing article. It is compiled and tested here to be sure that the article tells the truth.
+
+struct Menu: Sendable {
+    let items: [String]
+}
+
+// MARK: - Asynchronous operation
+
+@available(iOS 13, macOS 10.15, tvOS 13, watchOS 6, *)
+struct MenuService: Sendable {
+    let fetchMenu: @Sendable () async throws -> Menu
+
+    func loadMenu() async throws -> Menu {
+        try await withSpan("Load menu", level: .info) {
+            BlackBox.info("Loading menu")
+            return try await fetchMenu()
+        }
+    }
+}
+
+// MARK: - Synchronous code that starts a task
+
+@available(iOS 13, macOS 10.15, tvOS 13, watchOS 6, *)
+@MainActor
+final class PayButton {
+    private let checkout: @Sendable () async throws -> Void
+    private(set) var checkoutTask: Task<Void, Never>?
+
+    init(checkout: @escaping @Sendable () async throws -> Void) {
+        self.checkout = checkout
+    }
+
+    func didTap() {
+        withSpan("Pay tap") {
+            BlackBox.info("Pay tapped")
+            checkoutTask = Task {
+                // Runs after "Pay tap" has ended and still belongs to it
+                do {
+                    try await withSpan("Checkout") {
+                        try await checkout()
+                    }
+                } catch {
+                    // A cancelled operation is not an error
+                    if !(Task.isCancelled || error is CancellationError) {
+                        BlackBox.log(error)
+                    }
+                }
+            }
+        }
+    }
+}
+
+// MARK: - Errors and cancellation
+
+@available(iOS 13, macOS 10.15, tvOS 13, watchOS 6, *)
+struct CheckoutService: Sendable {
+    let checkout: @Sendable () async throws -> Void
+    
+    func pay() async {
+        do {
+            try await withSpan("Checkout") {
+                try await checkout()
+            }
+        } catch {
+            // A cancelled operation is not an error
+            if !(Task.isCancelled || error is CancellationError) {
+                BlackBox.log(error)
+            }
+        }
+    }
+}
+
+// MARK: - Completion handler
+
+protocol Geocoder {
+    func address(completion: @escaping (String) -> Void)
+}
+
+@available(iOS 13, macOS 10.15, tvOS 13, watchOS 6, *)
+struct AddressLoader {
+    let geocoder: Geocoder
+
+    func loadAddress(completion: @escaping () -> Void) {
+        let start = BlackBox.debugStart("Load address")
+        geocoder.address { address in
+            BlackBox.TraceContext.withValue(start.trace) {
+                BlackBox.info("Address loaded", userInfo: ["address": address])
+            }
+            BlackBox.logEnd(start)
+            completion()
+        }
+    }
+}
+
+// MARK: - New trace
+
+@available(iOS 13, macOS 10.15, tvOS 13, watchOS 6, *)
+struct PushHandler {
+    func handlePush() {
+        BlackBox.TraceContext.withValue(nil) {
+            withSpan("Handle push") {
+                BlackBox.info("Push received")
+            }
+        }
+    }
+}
+
+// MARK: - Traceparent header
+
+func addTraceparent(to request: inout URLRequest) {
+    guard let trace = BlackBox.TraceContext.current else { return }
+    request.setValue("00-\(trace.traceID)-\(trace.spanID)-01", forHTTPHeaderField: "traceparent")
+}
