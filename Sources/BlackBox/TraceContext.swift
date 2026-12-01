@@ -57,6 +57,7 @@ extension BlackBox.TraceContext {
     ///   - operation: Code to run with the context
     /// - Returns: Result of the operation
     @available(iOS 13, macOS 10.15, tvOS 13, watchOS 6, *)
+    @discardableResult
     public static func withValue<R>(
         _ context: BlackBox.TraceContext?,
         operation: () throws -> R
@@ -74,6 +75,7 @@ extension BlackBox.TraceContext {
     ///   - operation: Code to run with the context
     /// - Returns: Result of the operation
     @available(iOS 13, macOS 10.15, tvOS 13, watchOS 6, *)
+    @discardableResult
     nonisolated(nonsending)
     public static func withValue<R>(
         _ context: BlackBox.TraceContext?,

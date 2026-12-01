@@ -160,6 +160,7 @@ extension BlackBox {
             userInfo: userInfo,
             serviceInfo: serviceInfo,
             category: category,
+            outcome: nil,
             fileID: fileID,
             function: function,
             line: line
@@ -410,6 +411,7 @@ extension BlackBox {
         userInfo: BBUserInfo?,
         serviceInfo: BBServiceInfo?,
         category: String?,
+        outcome: BlackBox.EndEvent.Outcome?,
         fileID: StaticString,
         function: StaticString,
         line: UInt
@@ -426,6 +428,7 @@ extension BlackBox {
             serviceInfo: serviceInfo,
             level: startEvent.level,
             category: category,
+            outcome: outcome,
             source: source
         )
         
