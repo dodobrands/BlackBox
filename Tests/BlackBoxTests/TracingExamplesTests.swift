@@ -1,0 +1,214 @@
+import XCTest
+@testable import BlackBox
+@testable import ExampleModule
+
+/// Runs code from the Tracing article. `ExampleModule` imports nothing but BlackBox.
+@available(iOS 13, macOS 10.15, tvOS 13, watchOS 6, *)
+final class TracingExamplesTests: LoggerSpyTestCase {
+    // MARK: - Asynchronous operation
+
+    func test_menuService_returnsLoadedMenu() async throws {
+        let service = MenuService(fetchMenu: { Menu(items: ["Pepperoni"]) })
+        let menu = try await service.loadMenu()
+        XCTAssertEqual(menu.items, ["Pepperoni"])
+    }
+
+    func test_menuService_measuresLoadingAsInfoSpan() async throws {
+        let service = MenuService(fetchMenu: { Menu(items: []) })
+        _ = try await service.loadMenu()
+
+        let startEvent = try XCTUnwrap(spy.startEvents.first)
+        XCTAssertEqual(startEvent.rawMessage.description, "Load menu")
+        XCTAssertEqual(startEvent.level, .info)
+        XCTAssertEqual(spy.endEvents.first?.outcome?.kind, .success)
+    }
+
+    func test_menuService_logBelongsToSpan() async throws {
+        let service = MenuService(fetchMenu: { Menu(items: []) })
+        _ = try await service.loadMenu()
+
+        let span = try XCTUnwrap(spy.startEvents.first?.trace)
+        let log = try XCTUnwrap(spy.genericEvents.first)
+        XCTAssertEqual(log.message, "Loading menu")
+        XCTAssertEqual(log.trace, span)
+    }
+
+    func test_menuService_spanOfFailedLoadingEndsWithFailure() async {
+        let service = MenuService(fetchMenu: { throw ExampleError.taskFailed })
+        do {
+            _ = try await service.loadMenu()
+            XCTFail("Expected the loading error")
+        } catch {
+            XCTAssertEqual(error as? ExampleError, .taskFailed)
+        }
+
+        let outcome = spy.endEvents.first?.outcome
+        XCTAssertEqual(outcome?.kind, .failure)
+        XCTAssertEqual(outcome?.error as? ExampleError, .taskFailed)
+    }
+
+    // MARK: - Synchronous code that starts a task
+
+    func test_payButton_taskBelongsToSpanOfTap() throws {
+        let checkedOut = expectation(description: "Checkout finished")
+        let button = PayButton(checkout: { checkedOut.fulfill() })
+
+        button.didTap()
+        wait(for: [checkedOut], timeout: timeout)
+
+        let tap = try XCTUnwrap(startEvent(named: "Pay tap").trace)
+        let checkout = try XCTUnwrap(startEvent(named: "Checkout").trace)
+        XCTAssertNil(tap.parentSpanID)
+        XCTAssertEqual(checkout.traceID, tap.traceID)
+        XCTAssertEqual(checkout.parentSpanID, tap.spanID)
+    }
+
+    func test_payButton_logBelongsToSpanOfTap() throws {
+        let checkedOut = expectation(description: "Checkout finished")
+        let button = PayButton(checkout: { checkedOut.fulfill() })
+
+        button.didTap()
+        wait(for: [checkedOut], timeout: timeout)
+
+        let tap = try XCTUnwrap(startEvent(named: "Pay tap").trace)
+        let log = try XCTUnwrap(spy.genericEvents.first)
+        XCTAssertEqual(log.message, "Pay tapped")
+        XCTAssertEqual(log.trace, tap)
+    }
+
+    // MARK: - Completion handler
+
+    func test_addressLoader_logInCompletionBelongsToSpan() throws {
+        let completed = expectation(description: "Completion called")
+        let loader = AddressLoader(geocoder: BackgroundGeocoder())
+
+        loader.loadAddress { completed.fulfill() }
+        wait(for: [completed], timeout: timeout)
+
+        let span = try XCTUnwrap(startEvent(named: "Load address").trace)
+        let log = try XCTUnwrap(spy.genericEvents.first)
+        XCTAssertEqual(log.message, "Address loaded")
+        XCTAssertEqual(log.trace, span)
+    }
+
+    // MARK: - New trace
+
+    func test_pushHandler_startsNewTraceInsideOfSpan() throws {
+        withSpan("Outer") {
+            PushHandler().handlePush()
+        }
+
+        let outer = try XCTUnwrap(startEvent(named: "Outer").trace)
+        let push = try XCTUnwrap(startEvent(named: "Handle push").trace)
+        XCTAssertNotEqual(push.traceID, outer.traceID)
+        XCTAssertNil(push.parentSpanID)
+    }
+
+    // MARK: - Traceparent header
+
+    func test_traceparent_insideOfSpan_carriesIDsOfSpan() throws {
+        var request = URLRequest(url: try XCTUnwrap(URL(string: "https://example.com")))
+        withSpan("Request") {
+            addTraceparent(to: &request)
+        }
+
+        let span = try XCTUnwrap(spy.startEvents.first?.trace)
+        let header = try XCTUnwrap(request.value(forHTTPHeaderField: "traceparent"))
+        XCTAssertEqual(header, "00-\(span.traceID.description)-\(span.spanID.description)-01")
+        XCTAssertNotNil(
+            header.range(of: "^00-[0-9a-f]{32}-[0-9a-f]{16}-01$", options: .regularExpression),
+            "\(header) doesn't follow W3C Trace Context"
+        )
+    }
+
+    func test_traceparent_outsideOfSpan_isNotAdded() throws {
+        var request = URLRequest(url: try XCTUnwrap(URL(string: "https://example.com")))
+        addTraceparent(to: &request)
+        XCTAssertNil(request.value(forHTTPHeaderField: "traceparent"))
+    }
+
+    // MARK: - Name conflict
+
+    func test_orderTracker_logsNextToLocalNamedLog() {
+        OrderTracker().trackOrder()
+        XCTAssertEqual(spy.genericEvents.map(\.message), ["Tracking order", "Order tracked"])
+        XCTAssertEqual(spy.genericEvents.map(\.level), [.info, .info])
+    }
+
+    // MARK: - Logger that reads trace context
+
+    func test_traceLogger_printsIDsOfSpanForEveryEventInsideOfIt() throws {
+        var lines: [String] = []
+        let logger = TraceLogger { lines.append($0) }
+
+        withLoggers([logger, spy]) {
+            log(info: "Before")
+            withSpan("Outer") {
+                log(info: "Inside outer")
+                try? withSpan("Inner") {
+                    log(error: AnakinKills.maceWindu)
+                    throw AnakinKills.maceWindu
+                }
+            }
+        }
+
+        let outer = try XCTUnwrap(startEvent(named: "Outer").trace)
+        let inner = try XCTUnwrap(startEvent(named: "Inner").trace)
+        XCTAssertEqual(lines, [
+            "Before",
+            "Start: Outer trace=\(outer.traceID) span=\(outer.spanID)",
+            "Inside outer trace=\(outer.traceID) span=\(outer.spanID)",
+            "Start: Inner trace=\(outer.traceID) span=\(inner.spanID) parent=\(outer.spanID)",
+            "AnakinKills.maceWindu trace=\(outer.traceID) span=\(inner.spanID) parent=\(outer.spanID)",
+            "End: Inner trace=\(outer.traceID) span=\(inner.spanID) parent=\(outer.spanID) failed",
+            "End: Outer trace=\(outer.traceID) span=\(outer.spanID) succeeded",
+        ])
+    }
+
+    func test_traceLogger_printsCancelledSpan() async {
+        let lines = await Task { () -> [String] in
+            var lines: [String] = []
+            let logger = TraceLogger { lines.append($0) }
+            withUnsafeCurrentTask { $0?.cancel() }
+            await withLoggers([logger]) {
+                try? await withSpan("Cancelled") {
+                    try await Task.sleep(nanoseconds: 5_000_000_000)
+                }
+            }
+            return lines
+        }.value
+
+        XCTAssertEqual(lines.count, 2)
+        XCTAssertEqual(lines.last?.hasSuffix(" cancelled"), true, "\(lines)")
+    }
+
+    func test_traceLogger_printsMeasurementEndedManually() throws {
+        var lines: [String] = []
+        let logger = TraceLogger { lines.append($0) }
+
+        withLoggers([logger, spy]) {
+            BlackBox.logEnd(BlackBox.logStart("Measurement"))
+        }
+
+        let span = try XCTUnwrap(spy.startEvents.first?.trace)
+        XCTAssertEqual(lines.last, "End: Measurement trace=\(span.traceID) span=\(span.spanID) ended")
+    }
+
+    // MARK: - Helpers
+
+    private func startEvent(named name: String) throws -> BlackBox.StartEvent {
+        try XCTUnwrap(
+            spy.startEvents.first { $0.rawMessage.description == name },
+            "No span named \(name)"
+        )
+    }
+}
+
+/// Calls back on another queue, like a network client with completion handlers
+private struct BackgroundGeocoder: Geocoder {
+    func address(completion: @escaping @Sendable (String) -> Void) {
+        DispatchQueue.global().async {
+            completion("Tatooine")
+        }
+    }
+}
