@@ -130,7 +130,7 @@ private struct OpenSpan {
         line: UInt
     ) {
         // Loggers that received the start must receive the end, even if the instance is replaced meanwhile
-        self.blackBox = BlackBox.instance
+        self.blackBox = BlackBox.current
         self.startEvent = blackBox.logStart(
             name,
             userInfo: userInfo,

@@ -20,7 +20,7 @@ public func log(
     function: StaticString = #function,
     line: UInt = #line
 ) {
-    BlackBox.instance.log(
+    BlackBox.current.log(
         message,
         userInfo: userInfo,
         serviceInfo: serviceInfo,
@@ -51,7 +51,7 @@ public func log(
     function: StaticString = #function,
     line: UInt = #line
 ) {
-    BlackBox.instance.log(
+    BlackBox.current.log(
         error,
         serviceInfo: serviceInfo,
         category: category,
