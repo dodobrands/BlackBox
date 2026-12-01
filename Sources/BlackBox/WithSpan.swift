@@ -169,6 +169,12 @@ private struct OpenSpan {
 private extension BlackBox.EndEvent.Outcome {
     /// Outcome of an operation that threw an error
     init(thrown error: any Error) {
-        self = .failure(error)
+        // Cancellation often arrives as another error: URLSession throws URLError.cancelled, services wrap it into their own errors.
+        // So the task is asked too. The error type still matters when the operation awaited another task that was cancelled on its own.
+        if Task.isCancelled || error is CancellationError {
+            self = .cancellation(error)
+        } else {
+            self = .failure(error)
+        }
     }
 }
