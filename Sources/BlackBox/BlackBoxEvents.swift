@@ -111,20 +111,31 @@ extension BlackBox {
             func domainWithoutModuleName(_ module: String) -> String {
                 let nsError = error as NSError
                 return nsError.domain
-                    .deletingPrefix(source.module)
-                    .deletingPrefix(".")
+                    .deletingUnknownContexts()
+                    .deletingPrefix(source.module + ".")
             }
             
             func nameWithoutUserInfo() -> String {
-                let name = String(describing: error)
+                let name = String(describing: error).deletingUnknownContexts()
                 guard let split = name.split(separator: "(").first else { return name }
                 return String(split)
             }
 
-            let message = (error as? BBLogMessageProvider)?.logMessage ?? [
-                domainWithoutModuleName(source.module),
-                nameWithoutUserInfo()
-            ].joined(separator: ".")
+            func defaultMessage() -> String {
+                // `error is NSError` is true for any error, because Swift bridges it
+                if type(of: error.unwrappingNSError) is NSError.Type {
+                    let nsError = error as NSError
+                    return "\(nsError.domain) \(nsError.code): \(nsError.localizedDescription)"
+                        .deletingUnknownContexts()
+                }
+                
+                return [
+                    domainWithoutModuleName(source.module),
+                    nameWithoutUserInfo()
+                ].joined(separator: ".")
+            }
+            
+            let message = (error as? BBLogMessageProvider)?.logMessage ?? defaultMessage()
             
             super.init(
                 id: id,
@@ -375,6 +386,19 @@ extension String {
         guard hasPrefix(prefix) else { return self }
         return String(dropFirst(prefix.count))
     }
+    
+    /// Swift puts a memory address, `(unknown context at $102c4c734).`, into names of private and local types
+    func deletingUnknownContexts() -> String {
+        replacingOccurrences(of: #"\(unknown context at \$[0-9a-f]+\)\."#, with: "", options: .regularExpression)
+    }
+}
+
+private extension Swift.Error {
+    /// `NSError` inside of `URLError`, `CocoaError` and similar types, any other error as is
+    ///
+    /// Swift usually unwraps it on conversion to `Error`, but optimized code skips that when casting a generic value.
+    /// Converting `self` once more does it.
+    var unwrappingNSError: Swift.Error { self }
 }
 
 extension BlackBox.GenericEvent {
