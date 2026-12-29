@@ -112,8 +112,7 @@ extension BlackBox {
                 let nsError = error as NSError
                 return nsError.domain
                     .deletingUnknownContexts()
-                    .deletingPrefix(source.module)
-                    .deletingPrefix(".")
+                    .deletingPrefix(source.module + ".")
             }
             
             func nameWithoutUserInfo() -> String {

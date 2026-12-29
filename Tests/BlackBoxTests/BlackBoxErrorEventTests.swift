@@ -143,6 +143,16 @@ class BlackBoxErrorEventTests: BlackBoxTestCase {
         XCTAssertEqual(testableLogger.errorEvent?.message, "Menu.failed")
     }
     
+    func test_message_keepsDomainThatOnlyStartsWithModuleName() {
+        BlackBox.log(SimilarDomainError.failed)
+        XCTAssertEqual(testableLogger.errorEvent?.message, "BlackBoxTestsKit.Menu.failed")
+    }
+    
+    func test_message_keepsDomainEqualToModuleName() {
+        BlackBox.log(ModuleDomainError.failed)
+        XCTAssertEqual(testableLogger.errorEvent?.message, "BlackBoxTests.failed")
+    }
+    
     func test_message_ofSwiftErrorBridgedToNSErrorAndBack() {
         BlackBox.log((AnakinKills.maceWindu as NSError) as Error)
         XCTAssertEqual(testableLogger.errorEvent?.message, "AnakinKills.maceWindu")
@@ -240,6 +250,18 @@ private enum CustomDomainError: CustomNSError {
     case failed(id: Int)
     
     static var errorDomain: String { "Menu" }
+}
+
+private enum SimilarDomainError: CustomNSError {
+    case failed
+    
+    static var errorDomain: String { "BlackBoxTestsKit.Menu" }
+}
+
+private enum ModuleDomainError: CustomNSError {
+    case failed
+    
+    static var errorDomain: String { "BlackBoxTests" }
 }
 
 private class NSErrorSubclass: NSError, @unchecked Sendable {}
