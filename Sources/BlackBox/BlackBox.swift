@@ -29,9 +29,9 @@ public class BlackBox {
     
     private let loggers: [BBLoggerProtocol]
     
-    /// Creates `BlackBox` instance
+    /// Creates ``BlackBox/BlackBox`` instance
     /// - Parameters:
-    ///   - loggers: Instances to receive logs from `BlackBox`
+    ///   - loggers: Instances to receive logs from ``BlackBox/BlackBox``
     public init(loggers: [BBLoggerProtocol]) {
         self.loggers = loggers
     }

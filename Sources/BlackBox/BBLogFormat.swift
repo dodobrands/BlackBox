@@ -68,7 +68,7 @@ public struct BBLogFormat {
     /// ```
     public let addEmptyLinePrefix: Bool
 
-    /// Creates `BBLogFormat` instance
+    /// Creates ``BBLogFormat`` instance
     /// - Parameters:
     ///   - userInfoFormatOptions:Options for output JSON data.
     ///   - sourceSectionInline: Print `Source` section in console inline
