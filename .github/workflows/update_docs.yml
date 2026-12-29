@@ -20,7 +20,6 @@ env:
   # The repository, the scheme and the documented module share one name
   NAME: ${{ github.event.repository.name }}
   DERIVED_DATA_PATH: "DerivedData"
-  SITE_PATH: "DerivedData/Site"
 
 jobs:
   update-docs:
@@ -46,18 +45,12 @@ jobs:
           -destination 'generic/platform=iOS'
           -derivedDataPath "$DERIVED_DATA_PATH"
           -quiet
-
-      - name: Prepare for static hosting
-        run: >
-          xcrun docc process-archive transform-for-static-hosting
-          "$DERIVED_DATA_PATH/Build/Products/Debug-iphoneos/$NAME.doccarchive"
-          --hosting-base-path "$NAME"
-          --output-path "$SITE_PATH"
+          DOCC_HOSTING_BASE_PATH="$NAME"
 
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v5
         with:
-          path: ${{ env.SITE_PATH }}
+          path: ${{ env.DERIVED_DATA_PATH }}/Build/Products/Debug-iphoneos/${{ env.NAME }}.doccarchive
 
       - name: Deploy to GitHub Pages
         id: deployment
