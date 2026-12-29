@@ -100,6 +100,128 @@ class BlackBoxErrorEventTests: BlackBoxTestCase {
         BlackBox.log(CustomMessageError.fetchFailed)
         XCTAssertEqual(testableLogger.errorEvent?.message, "Fetch failed")
     }
+    
+    // MARK: - Private and local types
+    
+    func test_message_ofPrivateError_hasNoMemoryAddress() {
+        BlackBox.log(MenuError.emptyCategory)
+        XCTAssertEqual(testableLogger.errorEvent?.message, "MenuError.emptyCategory")
+    }
+    
+    func test_message_ofPrivateErrorNestedInAnotherType_hasNoMemoryAddress() {
+        BlackBox.log(Outer.privateError)
+        XCTAssertEqual(testableLogger.errorEvent?.message, "Outer.N.raw")
+    }
+    
+    func test_message_ofLocalError_hasNoMemoryAddress() {
+        enum LocalError: Error {
+            case failed
+        }
+        BlackBox.log(LocalError.failed)
+        XCTAssertEqual(testableLogger.errorEvent?.message, "BlackBoxErrorEventTests.LocalError.failed")
+    }
+    
+    func test_message_ofErrorWithPrivateGenericArgument_hasNoMemoryAddress() {
+        BlackBox.log(Box<PrivateValue>.BoxError.empty)
+        XCTAssertEqual(testableLogger.errorEvent?.message, "Box<BlackBoxTests.PrivateValue>.BoxError.empty")
+    }
+    
+    func test_message_ofPrivateClass_isTheSameAsOfInternalClass() {
+        BlackBox.log(InternalClassError())
+        XCTAssertEqual(testableLogger.errorEvent?.message, "InternalClassError.BlackBoxTests.InternalClassError")
+        BlackBox.log(PrivateClassError())
+        XCTAssertEqual(testableLogger.errorEvent?.message, "PrivateClassError.BlackBoxTests.PrivateClassError")
+    }
+    
+    func test_message_ofStruct() {
+        BlackBox.log(StructError(id: 1))
+        XCTAssertEqual(testableLogger.errorEvent?.message, "StructError.StructError")
+    }
+    
+    func test_message_ofCustomNSError_hasItsDomain() {
+        BlackBox.log(CustomDomainError.failed(id: 1))
+        XCTAssertEqual(testableLogger.errorEvent?.message, "Menu.failed")
+    }
+    
+    func test_message_ofSwiftErrorBridgedToNSErrorAndBack() {
+        BlackBox.log((AnakinKills.maceWindu as NSError) as Error)
+        XCTAssertEqual(testableLogger.errorEvent?.message, "AnakinKills.maceWindu")
+    }
+    
+    // MARK: - System errors
+    
+    func test_message_ofURLError() {
+        let error = URLError(.cancelled)
+        BlackBox.log(error)
+        XCTAssertEqual(testableLogger.errorEvent?.message, "NSURLErrorDomain -999: \(error.localizedDescription)")
+    }
+    
+    func test_message_ofCocoaError() {
+        let error = CocoaError(.fileNoSuchFile)
+        BlackBox.log(error)
+        XCTAssertEqual(testableLogger.errorEvent?.message, "NSCocoaErrorDomain 4: \(error.localizedDescription)")
+    }
+    
+    func test_message_ofPOSIXError() {
+        let error = POSIXError(.ENOENT)
+        BlackBox.log(error)
+        XCTAssertEqual(testableLogger.errorEvent?.message, "NSPOSIXErrorDomain 2: \(error.localizedDescription)")
+    }
+    
+    func test_message_ofNSError_hasFullDomainAndText() {
+        BlackBox.log(NSError(domain: "BlackBoxTests.Network", code: 7, userInfo: [NSLocalizedDescriptionKey: "Can't connect (offline)"]))
+        XCTAssertEqual(testableLogger.errorEvent?.message, "BlackBoxTests.Network 7: Can't connect (offline)")
+    }
+    
+    func test_message_ofNSErrorSubclass() {
+        BlackBox.log(NSErrorSubclass(domain: "Network", code: 7, userInfo: [NSLocalizedDescriptionKey: "No connection"]))
+        XCTAssertEqual(testableLogger.errorEvent?.message, "Network 7: No connection")
+    }
+    
+    func test_message_ofNSErrorSubclass_fromMessageProvider() {
+        BlackBox.log(NSErrorWithMessage(domain: "Network", code: 7))
+        XCTAssertEqual(testableLogger.errorEvent?.message, "Custom message")
+    }
+}
+
+private enum MenuError: Error {
+    case emptyCategory
+}
+
+enum Outer {
+    static let privateError: Error = N.raw(3)
+    
+    private enum N: Error {
+        case raw(Int)
+    }
+}
+
+private struct PrivateValue {}
+
+enum Box<Value> {
+    enum BoxError: Error {
+        case empty
+    }
+}
+
+final class InternalClassError: Error {}
+
+private final class PrivateClassError: Error {}
+
+struct StructError: Error {
+    let id: Int
+}
+
+private enum CustomDomainError: CustomNSError {
+    case failed(id: Int)
+    
+    static var errorDomain: String { "Menu" }
+}
+
+private class NSErrorSubclass: NSError, @unchecked Sendable {}
+
+private final class NSErrorWithMessage: NSError, BBLogMessageProvider, @unchecked Sendable {
+    var logMessage: String { "Custom message" }
 }
 
 private enum CustomMessageError: Error, BBLogMessageProvider {

@@ -111,20 +111,31 @@ extension BlackBox {
             func domainWithoutModuleName(_ module: String) -> String {
                 let nsError = error as NSError
                 return nsError.domain
+                    .deletingUnknownContexts()
                     .deletingPrefix(source.module)
                     .deletingPrefix(".")
             }
             
             func nameWithoutUserInfo() -> String {
-                let name = String(describing: error)
+                let name = String(describing: error).deletingUnknownContexts()
                 guard let split = name.split(separator: "(").first else { return name }
                 return String(split)
             }
 
-            let message = (error as? BBLogMessageProvider)?.logMessage ?? [
-                domainWithoutModuleName(source.module),
-                nameWithoutUserInfo()
-            ].joined(separator: ".")
+            func defaultMessage() -> String {
+                // `error is NSError` is true for any error, because Swift bridges it
+                if type(of: error) is NSError.Type {
+                    let nsError = error as NSError
+                    return "\(nsError.domain) \(nsError.code): \(nsError.localizedDescription)"
+                }
+                
+                return [
+                    domainWithoutModuleName(source.module),
+                    nameWithoutUserInfo()
+                ].joined(separator: ".")
+            }
+            
+            let message = (error as? BBLogMessageProvider)?.logMessage ?? defaultMessage()
             
             super.init(
                 id: id,
@@ -374,6 +385,11 @@ extension String {
     func deletingPrefix(_ prefix: String) -> String {
         guard hasPrefix(prefix) else { return self }
         return String(dropFirst(prefix.count))
+    }
+    
+    /// Swift puts a memory address, `(unknown context at $102c4c734).`, into names of private and local types
+    func deletingUnknownContexts() -> String {
+        replacingOccurrences(of: #"\(unknown context at \$[0-9a-f]+\)\."#, with: "", options: .regularExpression)
     }
 }
 

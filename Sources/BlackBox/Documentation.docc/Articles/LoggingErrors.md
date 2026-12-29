@@ -46,7 +46,17 @@ For a `private` error, or one declared inside a function, set `errorDomain` too,
 static var errorDomain: String { "ParsingError" }
 ```
 
-Swift puts a memory address into the default domain and message of such a type, and it changes on each launch. Crashlytics then can't group these errors. `errorDomain` fixes both.
+Swift puts a memory address into the default domain of such a type, and it changes on each launch. Crashlytics then can't group these errors. `errorDomain` replaces the default domain. BlackBox removes the address from the message itself.
+
+### System errors
+
+Errors of system frameworks, such as `URLError` and `CocoaError`, and other `NSError` objects have no case to show. Their message is the domain, the code and `localizedDescription`:
+
+```
+NSCocoaErrorDomain 4: The file doesn’t exist.
+```
+
+> Important: The text depends on the device language and may contain file names and other user data. To find or group such errors, use the domain and the code.
 
 ### Change the message
 
