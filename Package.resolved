@@ -1,5 +1,5 @@
 {
-  "originHash" : "df1a917ddc2f37c60828b58f1766309673d4911ebed1b38d55225eb6742f3dfa",
+  "originHash" : "471b05e6e372dd13ac738c4aa93862b1915f0e6e9e50ea076b3eeffc79cde5dc",
   "pins" : [
     {
       "identity" : "dbthreadsafe-ios",
@@ -8,24 +8,6 @@
       "state" : {
         "revision" : "0548278893bb62afab333d697aaf0c80931401c7",
         "version" : "3.1.0"
-      }
-    },
-    {
-      "identity" : "swift-docc-plugin",
-      "kind" : "remoteSourceControl",
-      "location" : "https://github.com/apple/swift-docc-plugin",
-      "state" : {
-        "revision" : "647c708be89f834fa6a6d4945442793a77ddf5b6",
-        "version" : "1.5.0"
-      }
-    },
-    {
-      "identity" : "swift-docc-symbolkit",
-      "kind" : "remoteSourceControl",
-      "location" : "https://github.com/swiftlang/swift-docc-symbolkit",
-      "state" : {
-        "revision" : "b45d1f2ed151d057b54504d653e0da5552844e34",
-        "version" : "1.0.0"
       }
     }
   ],
