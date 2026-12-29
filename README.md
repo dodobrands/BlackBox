@@ -64,7 +64,7 @@ enum MenuError: Error {
 BlackBox.log(MenuError.emptyCategory)
 ```
 
-The message is `MenuError.emptyCategory`. For a nested type it includes the outer type. Associated values are not logged unless you provide them: see [Logging Errors](https://dodobrands.github.io/BlackBox/documentation/blackbox/loggingerrors).
+The message is `MenuError.emptyCategory`. For a nested type it includes the outer type, and for a type from another module, the module name. Associated values are not logged unless you provide them: see [Logging Errors](https://dodobrands.github.io/BlackBox/documentation/blackbox/loggingerrors).
 
 If the error is `private` or declared inside a function, the message also contains a memory address that changes on each launch. Declare the error at file level without `private`, or set `errorDomain` as shown in [Logging Errors](https://dodobrands.github.io/BlackBox/documentation/blackbox/loggingerrors).
 

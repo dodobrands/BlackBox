@@ -14,7 +14,7 @@ enum ParsingError: Error {
 BlackBox.log(ParsingError.unknownCategory(rawValue: 9))
 ```
 
-By default the message is the type and the case, `ParsingError.unknownCategory`, and the level is [`error`](doc:BlackBox/BBLogLevel/error). The associated value `9` is not logged.
+By default the message is the type and the case, `ParsingError.unknownCategory`, and the level is [`error`](doc:BlackBox/BBLogLevel/error). If the error is declared in another module, the message starts with that module's name. The associated value `9` is not logged.
 
 ### Add details, a fixed code and a domain
 
