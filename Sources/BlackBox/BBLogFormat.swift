@@ -54,7 +54,7 @@ public struct BBLogFormat {
     /// Used for formatting traces duration
     public let measurementFormatter: MeasurementFormatter
     
-    /// Improves logs readability in Xcode 14 embedded console
+    /// Starts each message on a new line in the Xcode console
     /// > Examples:
     /// `False`
     /// ```

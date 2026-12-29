@@ -1,7 +1,13 @@
 import Foundation
 
-/// Redirects logs to text file
-/// > Warning: Doesn't support filesize limits, use at your own risk.
+/// Appends logs to a text file
+///
+/// By default the file is `BlackBox_FSLogger` in the Documents directory. Its location is in ``fullpath``.
+///
+/// The file is written on a queue, so the last logs before a crash may be missing.
+/// Pass `nil` as `queue` to write on the thread that logs. Write errors are ignored.
+///
+/// > Warning: The file grows without a limit. ``FSLogger`` never trims or rotates it.
 public class FSLogger: BBLoggerProtocol {
     /// Full path to log file
     public let fullpath: URL
@@ -14,7 +20,8 @@ public class FSLogger: BBLoggerProtocol {
     ///   - path: path to directory where log file will be stored
     ///   - name: filename
     ///   - levels: levels to log
-    ///   - queue: queue for logs to be prepared and stored at
+    ///   - queue: Queue to write the file on. `nil` writes on the thread that logs.
+    ///   - logFormat: Format of [`userInfo`](doc:BlackBox/BlackBox/GenericEvent/userInfo), level icons and durations
     public init(
         path: URL = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first!,
         name: String = "BlackBox_FSLogger",

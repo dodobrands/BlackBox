@@ -1,61 +1,74 @@
 # Logging Errors
-Improved errors logging
 
-### Codes and User Info
-`Swift.Error` doesn't provide error code, unless it's inherited from `Int`. But relying on it leads to collisions of error codes once you remove some cases from your custom Error.
-If you are planning to gather analytics based on your errors you definetely do not want that behaviour.
+Control the message, level, code and details of a logged error.
 
+## Overview
 
-You can provide custom and fixed error codes and even user info by implementing `CustomNSError` and overriding both `errorCode` and `errorUserInfo` for your Errors.
+Any `Swift.Error` can be logged:
+
 ```swift
+enum ParsingError: Error {
+    case unknownCategory(rawValue: Int)
+}
+
+BlackBox.log(ParsingError.unknownCategory(rawValue: 9))
+```
+
+By default the message is the type and the case, `ParsingError.unknownCategory`, and the level is [`error`](doc:BlackBox/BBLogLevel/error). If the error is declared in another module, the message starts with that module's name. The associated value `9` is not logged.
+
+### Add details, a fixed code and a domain
+
+Conform the error to `CustomNSError`. `errorUserInfo` becomes [`userInfo`](doc:BlackBox/BlackBox/GenericEvent/userInfo) of the event:
+
+```swift
+import Foundation
+
 extension ParsingError: CustomNSError {
     var errorCode: Int {
         switch self {
-        case .unknownCategoryInDTO:
-            return 0
+        case .unknownCategory: return 0
         }
     }
 
-    var errorUserInfo: [String : Any] {
+    var errorUserInfo: [String: Any] {
         switch self {
-        case .unknownCategoryInDTO(let rawValue):
-            return ["rawValue": rawValue]
+        case .unknownCategory(let rawValue): return ["rawValue": rawValue]
         }
     }
 }
 ```
 
-### Messages
-Error event message is built from error type and case name, e.g. `ParsingError.unknownCategoryInDTO`.
+Set `errorCode` if you send errors to analytics or Crashlytics. Without it Swift numbers the cases itself, and adding, removing or changing a case can give an old error a new code.
 
-Implement ``BBLogMessageProvider`` to provide custom message for your errors
+For a `private` error, or one declared inside a function, set `errorDomain` too, in the same `CustomNSError` conformance:
+
+```swift
+static var errorDomain: String { "ParsingError" }
+```
+
+Swift puts a memory address into the default domain and message of such a type, and it changes on each launch. Crashlytics then can't group these errors. `errorDomain` fixes both.
+
+### Change the message
+
 ```swift
 extension ParsingError: BBLogMessageProvider {
     var logMessage: String {
         switch self {
-        case .unknownCategoryInDTO:
-            return "Unknown category in DTO"
+        case .unknownCategory: return "Unknown category in menu"
         }
     }
 }
 ```
 
-### Levels
-Each `Swift.Error` is logged with `.error` log level by default.
+### Change the level
 
-Implement ``BBLogLevelProvider`` to provide custom log levels for your errors
 ```swift
 extension ParsingError: BBLogLevelProvider {
     var level: BBLogLevel {
         switch self {
-        case .unknownCategoryInDTO(let rawValue):
-            if rawValue == 2 { 
-                // deprecated category, may be present in orders created before 2019
-                return .warning
-            } else {
-                // unsupported category
-                return .error
-            }
+        case .unknownCategory(let rawValue):
+            // Category 2 is retired but still present in old orders
+            return rawValue == 2 ? .warning : .error
         }
     }
 }
