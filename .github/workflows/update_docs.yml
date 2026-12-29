@@ -17,31 +17,48 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  SCHEME: "BlackBox"
-  DERIVED_DATA_PATH: './DerivedData/'
-  DESTINATION: 'platform=iOS Simulator,name=iPhone 15'
-  HOSTING_BASE_PATH: 'BlackBox'
+  # The repository, the scheme and the documented module share one name
+  NAME: ${{ github.event.repository.name }}
+  DERIVED_DATA_PATH: "DerivedData"
+  SITE_PATH: "DerivedData/Site"
 
 jobs:
   update-docs:
     runs-on: xcode-27
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - name: Checkout
         uses: actions/checkout@v7
-        
+
+      - name: Prepare Environment for App Build
+        uses: ./.github/actions/prepare_env_app_build
+
       - name: Setup Pages
         uses: actions/configure-pages@v6
-        
+
+      # Built for iOS because the public API may be unavailable on the macOS host
       - name: Build
-        run: |
-          swift package --allow-writing-to-directory ${{ env.DERIVED_DATA_PATH }} generate-documentation --target ${{ env.SCHEME }} --disable-indexing --transform-for-static-hosting --hosting-base-path '${{ env.HOSTING_BASE_PATH }}' --output-path ${{ env.DERIVED_DATA_PATH }}
+        run: >
+          xcodebuild docbuild
+          -scheme "$NAME"
+          -destination 'generic/platform=iOS'
+          -derivedDataPath "$DERIVED_DATA_PATH"
+          -quiet
+
+      - name: Prepare for static hosting
+        run: >
+          xcrun docc process-archive transform-for-static-hosting
+          "$DERIVED_DATA_PATH/Build/Products/Debug-iphoneos/$NAME.doccarchive"
+          --hosting-base-path "$NAME"
+          --output-path "$SITE_PATH"
 
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v5
         with:
-          path: ${{ env.DERIVED_DATA_PATH }}
+          path: ${{ env.SITE_PATH }}
 
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v5
-      
