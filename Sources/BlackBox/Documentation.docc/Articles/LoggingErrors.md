@@ -50,13 +50,15 @@ Swift puts a memory address into the default domain of such a type, and it chang
 
 ### System errors
 
-Errors of system frameworks, such as `URLError` and `CocoaError`, and other `NSError` objects have no case to show. Their message is the domain, the code and `localizedDescription`:
+`NSError` and the types that wrap it, such as `URLError`, `CocoaError` and `POSIXError`, have no case to show. Their message is the domain, the code and `localizedDescription`:
 
 ```
 NSCocoaErrorDomain 4: The file doesn’t exist.
 ```
 
 > Important: The text depends on the device language and may contain file names and other user data. To find or group such errors, use the domain and the code.
+
+System errors that are ordinary Swift types, such as `DecodingError`, are logged like your own errors, by type and case.
 
 ### Change the message
 

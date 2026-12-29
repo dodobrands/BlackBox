@@ -68,7 +68,7 @@ The message is `MenuError.emptyCategory`. For a nested type it includes the oute
 
 If the error is `private` or declared inside a function, its domain contains a memory address that changes on each launch, so Crashlytics can't group such errors. Declare the error at file level without `private`, or set `errorDomain` as shown in [Logging Errors](https://dodobrands.github.io/BlackBox/documentation/blackbox/loggingerrors).
 
-For a system error, such as `URLError`, the message is the domain, the code and the text: `NSCocoaErrorDomain 4: The file doesn’t exist.` The text depends on the device language and may contain file names and other user data.
+For `NSError` and the types that wrap it, such as `URLError` and `CocoaError`, the message is the domain, the code and the text: `NSCocoaErrorDomain 4: The file doesn’t exist.` The text depends on the device language and may contain file names and other user data.
 
 ## Measure time
 

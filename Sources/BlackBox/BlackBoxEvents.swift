@@ -124,9 +124,10 @@ extension BlackBox {
 
             func defaultMessage() -> String {
                 // `error is NSError` is true for any error, because Swift bridges it
-                if type(of: error) is NSError.Type {
+                if type(of: error.unwrappingNSError) is NSError.Type {
                     let nsError = error as NSError
                     return "\(nsError.domain) \(nsError.code): \(nsError.localizedDescription)"
+                        .deletingUnknownContexts()
                 }
                 
                 return [
@@ -391,6 +392,14 @@ extension String {
     func deletingUnknownContexts() -> String {
         replacingOccurrences(of: #"\(unknown context at \$[0-9a-f]+\)\."#, with: "", options: .regularExpression)
     }
+}
+
+private extension Swift.Error {
+    /// `NSError` inside of `URLError`, `CocoaError` and similar types, any other error as is
+    ///
+    /// Swift usually unwraps it on conversion to `Error`, but optimized code skips that when casting a generic value.
+    /// Converting `self` once more does it.
+    var unwrappingNSError: Swift.Error { self }
 }
 
 extension BlackBox.GenericEvent {

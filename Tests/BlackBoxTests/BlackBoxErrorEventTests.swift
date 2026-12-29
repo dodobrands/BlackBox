@@ -168,6 +168,26 @@ class BlackBoxErrorEventTests: BlackBoxTestCase {
         XCTAssertEqual(testableLogger.errorEvent?.message, "NSPOSIXErrorDomain 2: \(error.localizedDescription)")
     }
     
+    /// Fails only in optimized builds: there the cast keeps `URLError` as is instead of taking `NSError` out of it
+    func test_message_ofSystemErrorCastFromGenericValue() throws {
+        let urlError = URLError(.cancelled)
+        BlackBox.log(try XCTUnwrap(castToError(urlError)))
+        XCTAssertEqual(testableLogger.errorEvent?.message, "NSURLErrorDomain -999: \(urlError.localizedDescription)")
+        
+        let cocoaError = CocoaError(.fileNoSuchFile)
+        BlackBox.log(try XCTUnwrap(castToError(cocoaError)))
+        XCTAssertEqual(testableLogger.errorEvent?.message, "NSCocoaErrorDomain 4: \(cocoaError.localizedDescription)")
+        
+        BlackBox.log(try XCTUnwrap(castToError(MenuError.emptyCategory)))
+        XCTAssertEqual(testableLogger.errorEvent?.message, "MenuError.emptyCategory")
+    }
+    
+    func test_message_ofNSErrorWithDomainOfPrivateError_hasNoMemoryAddress() {
+        let domain = (MenuError.emptyCategory as NSError).domain
+        BlackBox.log(NSError(domain: domain, code: 0, userInfo: [NSLocalizedDescriptionKey: "Failed in \(domain)"]))
+        XCTAssertEqual(testableLogger.errorEvent?.message, "BlackBoxTests.MenuError 0: Failed in BlackBoxTests.MenuError")
+    }
+    
     func test_message_ofNSError_hasFullDomainAndText() {
         BlackBox.log(NSError(domain: "BlackBoxTests.Network", code: 7, userInfo: [NSLocalizedDescriptionKey: "Can't connect (offline)"]))
         XCTAssertEqual(testableLogger.errorEvent?.message, "BlackBoxTests.Network 7: Can't connect (offline)")
@@ -182,6 +202,10 @@ class BlackBoxErrorEventTests: BlackBoxTestCase {
         BlackBox.log(NSErrorWithMessage(domain: "Network", code: 7))
         XCTAssertEqual(testableLogger.errorEvent?.message, "Custom message")
     }
+}
+
+private func castToError<Value>(_ value: Value) -> Error? {
+    value as? Error
 }
 
 private enum MenuError: Error {
