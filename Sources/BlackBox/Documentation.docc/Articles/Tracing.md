@@ -9,7 +9,7 @@ Every log remembers the span it was written in. A logger can use it to show the 
 BlackBox creates trace and span identifiers itself, in [W3C Trace Context](https://www.w3.org/TR/trace-context/) format, and hands the same identifiers to every logger. Code that writes logs needs nothing but `import BlackBox`.
 
 ## Measuring an operation
-Wrap an operation with `withSpan`:
+Wrap an operation with [`withSpan`](doc:withSpan(_:userInfo:serviceInfo:level:category:fileID:function:line:operation:)-87hy8):
 ```swift
 func loadMenu() async throws -> Menu {
     try await withSpan("Load menu", level: .info) {
@@ -19,7 +19,7 @@ func loadMenu() async throws -> Menu {
 }
 ```
 
-`withSpan` does the following:
+[`withSpan`](doc:withSpan(_:userInfo:serviceInfo:level:category:fileID:function:line:operation:)-87hy8) does the following:
 - logs start of the measurement;
 - runs the operation exactly once;
 - logs end of the measurement, even if the operation throws an error or gets cancelled;
@@ -32,7 +32,7 @@ Logs written inside of the operation belong to the span. Write them with the met
 The end of a span goes to the loggers that received its start, even if you replace ``BlackBox/BlackBox/instance`` in between.
 
 ### Synchronous code
-`withSpan` doesn't force your code to be asynchronous. There is a synchronous version, and a `Task` created inside of it inherits the span:
+[`withSpan`](doc:withSpan(_:userInfo:serviceInfo:level:category:fileID:function:line:operation:)-87hy8) doesn't force your code to be asynchronous. There is a synchronous version, and a `Task` created inside of it inherits the span:
 ```swift
 func didTap() {
     withSpan("Pay tap") {
@@ -66,7 +66,7 @@ The span is stored in a task local value, so it follows the code the same way:
 | `Task.detached`, GCD blocks, delegates, completion handlers | Lost |
 
 ### Completion handlers
-`withSpan` can't measure an operation that finishes in a completion handler: the span ends when the closure of `withSpan` returns, and the handler is called later. Start the measurement with `BlackBox.debugStart` instead, then restore its span in the handler and end the measurement there:
+[`withSpan`](doc:withSpan(_:userInfo:serviceInfo:level:category:fileID:function:line:operation:)-87hy8) can't measure an operation that finishes in a completion handler: the span ends when the closure of `withSpan` returns, and the handler is called later. Start the measurement with [`BlackBox.debugStart`](doc:BlackBox/BlackBox/debugStart(_:userInfo:serviceInfo:category:parentEvent:fileID:function:line:)) instead, then restore its span in the handler and end the measurement there:
 ```swift
 func loadAddress(completion: @escaping () -> Void) {
     let start = BlackBox.debugStart("Load address")
@@ -80,9 +80,9 @@ func loadAddress(completion: @escaping () -> Void) {
 }
 ```
 
-> Note: BlackBox events are not `Sendable`, so a `@Sendable` handler can't capture `start` in Swift 6 language mode. In that case wrap the call into `withCheckedContinuation` and measure it with asynchronous `withSpan`. The outcome of the operation is then reported in ``BlackBox/BlackBox/EndEvent/outcome``.
+> Note: BlackBox events are not `Sendable`, so a `@Sendable` handler can't capture `start` in Swift 6 language mode. In that case wrap the call into `withCheckedContinuation` and measure it with asynchronous [`withSpan`](doc:withSpan(_:userInfo:serviceInfo:level:category:fileID:function:line:operation:)-1i4tc). The outcome of the operation is then reported in ``BlackBox/BlackBox/EndEvent/outcome``.
 
-In a GCD block, a delegate method or `Task.detached` the span is restored the same way: capture ``BlackBox/BlackBox/TraceContext/current`` before leaving and pass it to `BlackBox.TraceContext.withValue`.
+In a GCD block, a delegate method or `Task.detached` the span is restored the same way: capture ``BlackBox/BlackBox/TraceContext/current`` before leaving and pass it to [`BlackBox.TraceContext.withValue`](doc:BlackBox/BlackBox/TraceContext/withValue(_:operation:)-51ldh).
 
 ### Starting a new trace
 Pass `nil` to make spans start a new trace, even if they are created inside of another span:
@@ -95,13 +95,13 @@ BlackBox.TraceContext.withValue(nil) {
 ```
 
 ## Errors and cancellation
-`withSpan` doesn't log errors of the operation. It reports how the operation finished in ``BlackBox/BlackBox/EndEvent/outcome`` of the end event:
+[`withSpan`](doc:withSpan(_:userInfo:serviceInfo:level:category:fileID:function:line:operation:)-87hy8) doesn't log errors of the operation. It reports how the operation finished in ``BlackBox/BlackBox/EndEvent/outcome`` of the end event:
 
 | Operation | Outcome |
 | --- | --- |
-| Returned a value, even if its task was cancelled meanwhile | `success` |
-| Threw an error while its task was cancelled, or threw `CancellationError` | `cancellation` |
-| Threw any other error | `failure` |
+| Returned a value, even if its task was cancelled meanwhile | [`success`](doc:BlackBox/BlackBox/EndEvent/Outcome/success) |
+| Threw an error while its task was cancelled, or threw `CancellationError` | [`cancellation`](doc:BlackBox/BlackBox/EndEvent/Outcome/cancellation(_:)) |
+| Threw any other error | [`failure`](doc:BlackBox/BlackBox/EndEvent/Outcome/failure(_:)) |
 
 The task is checked along with the error type, because cancellation often arrives as another error: `URLSession` throws `URLError.cancelled`, and your services may wrap it into errors of their own.
 
@@ -132,11 +132,11 @@ func addTraceparent(to request: inout URLRequest) {
 Description of ``BlackBox/BlackBox/TraceID`` is 32 lowercase hex digits and description of ``BlackBox/BlackBox/SpanID`` is 16, just as the header needs. The last part of the header is trace flags: `01` marks the request as sampled. BlackBox itself doesn't sample anything, so choose the flags together with your backend.
 
 ## Existing code
-Nothing has to be rewritten. `BlackBox.log`, `BlackBox.debug`, `BlackBox.info` and errors are linked to the span they are called in.
+Nothing has to be rewritten. [`BlackBox.log`](doc:BlackBox/BlackBox/log(_:userInfo:serviceInfo:level:category:parentEvent:fileID:function:line:)), [`BlackBox.debug`](doc:BlackBox/BlackBox/debug(_:userInfo:serviceInfo:category:parentEvent:fileID:function:line:)), [`BlackBox.info`](doc:BlackBox/BlackBox/info(_:userInfo:serviceInfo:category:parentEvent:fileID:function:line:)) and errors are linked to the span they are called in.
 
-`BlackBox.logStart` and its variants also start a span, with a few differences from `withSpan`:
+[`BlackBox.logStart`](doc:BlackBox/BlackBox/logStart(_:userInfo:serviceInfo:level:category:parentEvent:fileID:function:line:)) and its variants also start a span, with a few differences from [`withSpan`](doc:withSpan(_:userInfo:serviceInfo:level:category:fileID:function:line:operation:)-87hy8):
 
-| | `withSpan` | `logStart` and `logEnd` |
+| | [`withSpan`](doc:withSpan(_:userInfo:serviceInfo:level:category:fileID:function:line:operation:)-87hy8) | [`logStart`](doc:BlackBox/BlackBox/logStart(_:userInfo:serviceInfo:level:category:parentEvent:fileID:function:line:)) and [`logEnd`](doc:BlackBox/BlackBox/logEnd(_:message:userInfo:serviceInfo:category:fileID:function:line:)) |
 | --- | --- | --- |
 | Gets trace and span identifiers | Yes | Yes |
 | Becomes a child of the span it is started in | Yes | Yes |
@@ -145,7 +145,7 @@ Nothing has to be rewritten. `BlackBox.log`, `BlackBox.debug`, `BlackBox.info` a
 | Reports outcome | Yes | No, outcome is `nil` |
 
 ## Reading the trace in loggers
-``BBLoggerProtocol`` is the same as before. A span arrives as a usual pair of `logStart` and `logEnd`, so loggers that know nothing about traces keep working.
+``BBLoggerProtocol`` is the same as before. A span arrives as a usual pair of [`logStart`](doc:BlackBox/BBLoggerProtocol/logStart(_:)) and [`logEnd`](doc:BlackBox/BBLoggerProtocol/logEnd(_:)), so loggers that know nothing about traces keep working.
 
 A logger that needs the trace reads it from ``BlackBox/BlackBox/GenericEvent/trace``:
 
