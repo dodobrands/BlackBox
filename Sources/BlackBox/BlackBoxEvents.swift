@@ -14,7 +14,7 @@ extension BlackBox {
         public let message: String
         /// Additional info. Place data you'd like to log here.
         public let userInfo: BBUserInfo?
-        /// Place any additional data here. For example, per-event instructions for your custom loggers.
+        /// Will be removed in a future version. Don't use it in new code.
         public let serviceInfo: BBServiceInfo?
         /// Level of log
         public let level: BBLogLevel

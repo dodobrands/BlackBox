@@ -10,7 +10,7 @@ import Foundation
 /// - Parameters:
 ///   - name: Span name
 ///   - userInfo: Additional info you'd like to see alongside start log
-///   - serviceInfo: to be deleted
+///   - serviceInfo: Will be removed in a future version. Don't use it in new code.
 ///   - level: level of start and end logs
 ///   - category: Category of start and end logs. E.g. View Lifecycle.
 ///   - fileID: The fileID where the span occurs. Contains module name and filename. The default is the fileID of the function where you call withSpan.
@@ -62,7 +62,7 @@ public func withSpan<R>(
 /// - Parameters:
 ///   - name: Span name
 ///   - userInfo: Additional info you'd like to see alongside start log
-///   - serviceInfo: to be deleted
+///   - serviceInfo: Will be removed in a future version. Don't use it in new code.
 ///   - level: level of start and end logs
 ///   - category: Category of start and end logs. E.g. View Lifecycle.
 ///   - fileID: The fileID where the span occurs. Contains module name and filename. The default is the fileID of the function where you call withSpan.

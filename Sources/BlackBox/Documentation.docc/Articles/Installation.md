@@ -1,22 +1,9 @@
-# Installation
-How to add BlackBox to your project
+# Supported Systems
 
-BlackBox requires Xcode 27 with Swift 6.4 or newer.
+Why the minimum systems are newer than the package manifest declares.
 
-BlackBox supports every system Xcode 27 can build for:
-- iOS 15 and newer;
-- macOS 12 and newer;
-- tvOS 15 and newer;
-- watchOS 9 and newer.
+## Overview
 
-These minimums are a limit of the toolchain. The package manifest still declares iOS 12, macOS 10.14, tvOS 12 and watchOS 5, so BlackBox itself doesn't raise the deployment target of your app.
+The [README](https://github.com/dodobrands/BlackBox#install) shows how to add the package and lists the Xcode version and the minimum systems.
 
-SPM:
-```swift
-dependencies: [
-    .package(
-        url: "https://github.com/dodobrands/BlackBox.git", 
-        .upToNextMajor(from: "6.2.0")
-    )
-]
-```
+Those minimums are the oldest systems that this Xcode can build for. They are not a limit of BlackBox: its manifest declares iOS 12, macOS 10.14, tvOS 12 and watchOS 5. Adding BlackBox therefore doesn't raise the deployment target of your app.

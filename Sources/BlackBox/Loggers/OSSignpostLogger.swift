@@ -1,7 +1,16 @@
 import Foundation
 import os
 
-/// Redirects logs to Time Profiler
+/// Shows measurements as intervals and other events as points in the os_signpost instrument of Instruments
+///
+/// A signpost is named after the function that logs, for example `loadMenu()`.
+/// The name you pass to [`withSpan`](doc:withSpan(_:userInfo:serviceInfo:level:category:fileID:function:line:operation:)-87hy8) is in the signpost message.
+///
+/// The subsystem is the name of the module. The category is the [`category`](doc:BlackBox/BlackBox/GenericEvent/category) argument or, without it, the file name.
+///
+/// How to read measurements: [an article about os_signpost](https://habr.com/ru/company/dododev/blog/690542/) (in Russian).
+///
+/// > Important: Messages are written as public. The system doesn't redact them.
 public class OSSignpostLogger: BBLoggerProtocol {
     let levels: [BBLogLevel]
     

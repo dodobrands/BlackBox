@@ -29,6 +29,8 @@ A span started inside of another span becomes its child: it stays in the same tr
 
 Logs written inside of the operation belong to the span. Write them with the methods of ``BlackBox/BlackBox`` you already use.
 
+The end of a span goes to the loggers that received its start, even if you replace ``BlackBox/BlackBox/instance`` in between.
+
 ### Synchronous code
 `withSpan` doesn't force your code to be asynchronous. There is a synchronous version, and a `Task` created inside of it inherits the span:
 ```swift
@@ -222,7 +224,7 @@ func test_loadMenu_logsInsideOfSpan() async throws {
 `LoggerSpy` here is your own ``BBLoggerProtocol`` that remembers received events.
 
 ## Availability
-`withSpan`, `withLoggers` and `BlackBox.TraceContext.withValue` are marked `@available(iOS 13, macOS 10.15, tvOS 13, watchOS 6, *)`, because the package manifest declares older systems. Xcode 27 doesn't build for systems that old (see <doc:Installation>), so you don't have to check availability in your code.
+[`withSpan`](doc:withSpan(_:userInfo:serviceInfo:level:category:fileID:function:line:operation:)-87hy8), [`withLoggers`](doc:withLoggers(_:operation:)-5ubbt) and [`BlackBox.TraceContext.withValue`](doc:BlackBox/BlackBox/TraceContext/withValue(_:operation:)-51ldh) are marked `@available(iOS 13, macOS 10.15, tvOS 13, watchOS 6, *)`, because the package manifest declares older systems. You don't have to check availability in your code: see <doc:Installation>.
 
 ## Topics
 

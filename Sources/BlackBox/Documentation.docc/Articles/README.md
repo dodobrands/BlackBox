@@ -1,119 +1,65 @@
 # ``BlackBox``
 
-Library for logs and measurements.
+Write logs, errors and time measurements once and pass them to every destination you connect.
 
-![BlackBox logo](bb_logo.png)
+## Overview
 
-BlackBox provides convenience ways to log and measure what happens in your app: 
-- Events;
-- Errors;
-- How much time it took to execute some code;
-- etc.
+Your code calls static methods of ``BlackBox/BlackBox`` or wraps an operation in [`withSpan`](doc:withSpan(_:userInfo:serviceInfo:level:category:fileID:function:line:operation:)-87hy8). Each call creates an event, and every connected logger receives it. A logger is a destination: the console, Instruments, a file, Firebase or your own.
 
-Moreover, you can redirect the logs wherever you want. Few destinations are supported out of the box, and you can easily add any other destination by yourself.
-
-
-For installation tips, see <doc:Installation>
-
-## Writing logs
-Log debug message:
 ```swift
-BlackBox.debug("Hello world")
+BlackBox.info("Menu opened", userInfo: ["city": "Dubai"], category: "Menu")
 ```
 
-Log info message:
+``OSLogger`` and ``OSSignpostLogger`` are connected by default, so this line works without setup.
+
+BlackBox works on iOS, macOS, tvOS and watchOS. It also builds for visionOS, but is not tested there. Declarations on this site name only iOS, iPadOS and Mac Catalyst, because the site is built for iOS. To add the package, see the [README](https://github.com/dodobrands/BlackBox#install).
+
+### Levels
+
+| Level | How to log |
+| --- | --- |
+| [`debug`](doc:BlackBox/BBLogLevel/debug) | `BlackBox.debug("Cache is empty")` |
+| [`info`](doc:BlackBox/BBLogLevel/info) | `BlackBox.info("Menu opened")` |
+| [`warning`](doc:BlackBox/BBLogLevel/warning) | `BlackBox.log("Menu is outdated", level: .warning)` |
+| [`error`](doc:BlackBox/BBLogLevel/error) | `BlackBox.log(error)` |
+
+### Messages and values
+
+A message is a `StaticString`, so string interpolation does not compile. Put changing values in [`userInfo`](doc:BlackBox/BlackBox/GenericEvent/userInfo):
+
 ```swift
-BlackBox.info("Hello world")
+BlackBox.debug("Logged in", userInfo: ["attempt": attempt])
 ```
 
-Provide additional information:
-```swift
-BlackBox.debug("Logged in", userInfo: ["userId": user.id])
-```
-> Important: Do not include sensitive data in logs
+> Important: Do not log personal data. Loggers don't redact anything.
 
-Categorize logs:
-```swift
-BlackBox.debug("Logged in", userInfo: ["userId": someUserId], category: "App lifecycle")
-```
+### Firebase
 
-Provide log level using argument:
-```swift
-BlackBox.log("Tried to open AuthScreen multiple times", level: .warning)
-```
+Two loggers live in packages of their own: [BlackBoxFirebaseCrashlytics](https://github.com/dodobrands/BlackBoxFirebaseCrashlytics) and [BlackBoxFirebasePerformance](https://github.com/dodobrands/BlackBoxFirebasePerformance).
 
-Log errors:
-```swift
-enum ParsingError: Error {
-    case unknownCategoryInDTO(rawValue: Int)
-}
+## Topics
 
-BlackBox.log(ParsingError.unknownCategoryInDTO(rawValue: 9))
-```
+### Essentials
+- ``BlackBox/BlackBox``
+- ``BBLogLevel``
 
-> Tip: For improved errors logging, see <doc:LoggingErrors>
+### Errors
+- <doc:LoggingErrors>
+- ``BBLogMessageProvider``
+- ``BBLogLevelProvider``
 
-Measure your code:
-```swift
-let log = BlackBox.debugStart("Parse menu") // or infoStart
-let menuModel = MenuModel(dto: menuDto)
-// any other hard work
-BlackBox.logEnd(log)
-```
+### Measurements
+- <doc:Tracing>
 
-or provide log level using argument:
-```swift
-let log = BlackBox.logStart("Parse menu", level: .warning)
-```
+### Loggers
+- ``OSLogger``
+- ``OSSignpostLogger``
+- ``FSLogger``
+- ``BBLogFormat``
 
-Mix all of the above altogether:
-```swift
-BlackBox.info(
-    "Geolocation service started",
-    userInfo: ["accuracy": "low"]
-    level: .info,
-    category: "Location"
-)
-```
+### Your own logger
+- <doc:CustomLoggers_1_Base>
+- ``BBLoggerProtocol``
 
-
-## Tracing
-Measure an operation as a span. Logs written inside of it are linked to the span:
-```swift
-try await withSpan("Load menu") {
-    BlackBox.info("Loading menu")
-    return try await fetchMenu()
-}
-```
-
-> Tip: For spans, linked logs and trace identifiers, see <doc:Tracing>
-
-## Reading logs
-
-BlackBox redirects all received logs to loggers.
-Each logger in turn redirects logs to some target system, so to read logs you have to go there.
-
-### Available Loggers
-- ``OSLogger`` — logs to macOS Console.app and Xcode console.
-- ``OSSignpostLogger`` — logs to Time Profiler.
-- ``FSLogger`` — logs to text file.
-
-> Tip: You can create your very own loggers and use it with BlackBox. For more information, see <doc:CustomLoggers_1_Base>
-
-#### External Loggers
-- [BlackBoxFirebasePerformance](https://github.com/dodobrands/BlackBoxFirebasePerformance) — redirects logs to Firebase Performance
-- [BlackBoxFirebaseCrashlytics](https://github.com/dodobrands/BlackBoxFirebaseCrashlytics) — redirects logs to Firebase Crashlytics
-
-If you've created your own logger — feel free to extend this list with PR.
-
-### Setting up loggers
-BlackBox automatically enables `OSLogger` and `OSSignpostLogger` with all available log levels.
-You can customize this behaviour by assigning new BlackBox instance with required loggers:
-```swift
-let loggers = [
-    OSLogger(levels: .allCases),
-    OSSignpostLogger(levels: [.debug, .info])
-    YourCustomLogger()
-]
-BlackBox.instance = BlackBox(loggers: loggers)
-```
+### Requirements
+- <doc:Installation>

@@ -1,7 +1,23 @@
 import Foundation
 import os
 
-/// Redirects logs to Console.app and to Xcode console
+/// Writes logs to the system log: you see them in the Xcode console and in Console.app
+///
+/// The subsystem is the name of the module that logs, and the category is the [`category`](doc:BlackBox/BlackBox/GenericEvent/category) argument.
+/// Use them to filter logs.
+///
+/// | BlackBox level | System log type |
+/// | --- | --- |
+/// | [`debug`](doc:BlackBox/BBLogLevel/debug) | default |
+/// | [`info`](doc:BlackBox/BBLogLevel/info) | info |
+/// | [`warning`](doc:BlackBox/BBLogLevel/warning) | error |
+/// | [`error`](doc:BlackBox/BBLogLevel/error) | fault |
+///
+/// Outside Xcode the system hides [`info`](doc:BlackBox/BBLogLevel/info) logs by default. In Console.app turn on Action > Include Info Messages.
+///
+/// How to read logs: [Console User Guide](https://support.apple.com/guide/console/welcome/mac) and [an article about os_log](https://habr.com/ru/company/dododev/blog/689758/) (in Russian).
+///
+/// > Important: Messages and [`userInfo`](doc:BlackBox/BlackBox/GenericEvent/userInfo) are written as public. The system doesn't redact them.
 public class OSLogger: BBLoggerProtocol {
     let levels: [BBLogLevel]
     let logFormat: BBLogFormat

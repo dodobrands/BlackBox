@@ -1,6 +1,21 @@
 import Foundation
 import DBThreadSafe
 
+/// Entry point for logs, errors and measurements
+///
+/// Static methods create events and pass them to the loggers of ``instance``.
+///
+/// Loggers are called one after another, on the thread that logs, before the logging call returns.
+/// BlackBox has no queue of its own, so a slow logger slows down the code that logs.
+///
+/// To choose loggers, replace ``instance`` once at app launch. The new instance replaces the default loggers too:
+/// use ``defaultLoggers`` to keep them.
+/// ```swift
+/// BlackBox.instance = BlackBox(
+///     loggers: BlackBox.defaultLoggers + [YourLogger()]
+/// )
+/// ```
+/// Events are not stored: a logger never receives what was logged before it was connected.
 public class BlackBox {
     /// Instance that holds loggers
     ///
@@ -28,11 +43,11 @@ extension BlackBox {
     /// - Parameters:
     ///   - message: Message to log
     ///   - userInfo: Additional info you'd like to see alongside log
-    ///   - serviceInfo: to be deleted
+    ///   - serviceInfo: Will be removed in a future version. Don't use it in new code.
     ///   - level: level of log
     ///   - category: Category of log. E.g. View Lifecycle.
     ///   - parentEvent: Parent log of current log. May be useful for traces.
-    ///   - fileID: The fileID where the logs occurs. Containts module name and filename. The default is the fileID of the function where you call log.
+    ///   - fileID: The fileID where the logs occurs. Contains module name and filename. The default is the fileID of the function where you call log.
     ///   - function: The function where the logs occurs. The default is the function name from where you call log.
     ///   - line: The line where the logs occurs. The default is the line in function from where you call log.
     public static func log(
@@ -62,10 +77,10 @@ extension BlackBox {
     /// Logs error messages
     /// - Parameters:
     ///   - error: Error to log
-    ///   - serviceInfo: to be deleted
+    ///   - serviceInfo: Will be removed in a future version. Don't use it in new code.
     ///   - category: Category of log. E.g. View Lifecycle.
     ///   - parentEvent: Parent log of current log. May be useful for traces.
-    ///   - fileID: The fileID where the logs occurs. Containts module name and filename. The default is the fileID of the function where you call log.
+    ///   - fileID: The fileID where the logs occurs. Contains module name and filename. The default is the fileID of the function where you call log.
     ///   - function: The function where the logs occurs. The default is the function name from where you call log.
     ///   - line: The line where the logs occurs. The default is the line in function from where you call log.
     public static func log(
@@ -93,11 +108,11 @@ extension BlackBox {
     /// - Parameters:
     ///   - message: Measurement name
     ///   - userInfo: Additional info you'd like to see alongside log
-    ///   - serviceInfo: to be deleted
+    ///   - serviceInfo: Will be removed in a future version. Don't use it in new code.
     ///   - level: level of log
     ///   - category: Category of log. E.g. View Lifecycle.
     ///   - parentEvent: Parent log of current log. May be useful for traces.
-    ///   - fileID: The fileID where the logs occurs. Containts module name and filename. The default is the fileID of the function where you call log.
+    ///   - fileID: The fileID where the logs occurs. Contains module name and filename. The default is the fileID of the function where you call log.
     ///   - function: The function where the logs occurs. The default is the function name from where you call log.
     ///   - line: The line where the logs occurs. The default is the line in function from where you call log.
     /// - Returns: Started measurement
@@ -135,13 +150,12 @@ extension BlackBox {
     
     /// Logs measurement end
     /// - Parameters:
-    ///   - startEvent: Measurement start event
+    ///   - event: Measurement start event
     ///   - message: Alternate message to log instead of ``StartEvent`` message.
     ///   - userInfo: Additional info you'd like to see alongside log
-    ///   - serviceInfo: to be deleted
+    ///   - serviceInfo: Will be removed in a future version. Don't use it in new code.
     ///   - category: Category of log. E.g. View Lifecycle.
-    ///   - parentEvent: Parent log of current log. May be useful for traces.
-    ///   - fileID: The fileID where the logs occurs. Containts module name and filename. The default is the fileID of the function where you call log.
+    ///   - fileID: The fileID where the logs occurs. Contains module name and filename. The default is the fileID of the function where you call log.
     ///   - function: The function where the logs occurs. The default is the function name from where you call log.
     ///   - line: The line where the logs occurs. The default is the line in function from where you call log.
     public static func logEnd(
@@ -181,10 +195,10 @@ extension BlackBox {
     /// - Parameters:
     ///   - message: Message to log
     ///   - userInfo: Additional info you'd like to see alongside log
-    ///   - serviceInfo: to be deleted
+    ///   - serviceInfo: Will be removed in a future version. Don't use it in new code.
     ///   - category: Category of log. E.g. View Lifecycle.
     ///   - parentEvent: Parent log of current log. May be useful for traces.
-    ///   - fileID: The fileID where the logs occurs. Containts module name and filename. The default is the fileID of the function where you call log.
+    ///   - fileID: The fileID where the logs occurs. Contains module name and filename. The default is the fileID of the function where you call log.
     ///   - function: The function where the logs occurs. The default is the function name from where you call log.
     ///   - line: The line where the logs occurs. The default is the line in function from where you call log.
     public static func debug(
@@ -214,10 +228,10 @@ extension BlackBox {
     /// - Parameters:
     ///   - message: Message to log
     ///   - userInfo: Additional info you'd like to see alongside log
-    ///   - serviceInfo: to be deleted
+    ///   - serviceInfo: Will be removed in a future version. Don't use it in new code.
     ///   - category: Category of log. E.g. View Lifecycle.
     ///   - parentEvent: Parent log of current log. May be useful for traces.
-    ///   - fileID: The fileID where the logs occurs. Containts module name and filename. The default is the fileID of the function where you call log.
+    ///   - fileID: The fileID where the logs occurs. Contains module name and filename. The default is the fileID of the function where you call log.
     ///   - function: The function where the logs occurs. The default is the function name from where you call log.
     ///   - line: The line where the logs occurs. The default is the line in function from where you call log.
     public static func info(
@@ -247,10 +261,10 @@ extension BlackBox {
     /// - Parameters:
     ///   - message: Measurement name
     ///   - userInfo: Additional info you'd like to see alongside log
-    ///   - serviceInfo: to be deleted
+    ///   - serviceInfo: Will be removed in a future version. Don't use it in new code.
     ///   - category: Category of log. E.g. View Lifecycle.
     ///   - parentEvent: Parent log of current log. May be useful for traces.
-    ///   - fileID: The fileID where the logs occurs. Containts module name and filename. The default is the fileID of the function where you call log.
+    ///   - fileID: The fileID where the logs occurs. Contains module name and filename. The default is the fileID of the function where you call log.
     ///   - function: The function where the logs occurs. The default is the function name from where you call log.
     ///   - line: The line where the logs occurs. The default is the line in function from where you call log.
     /// - Returns: Started measurement
@@ -281,10 +295,10 @@ extension BlackBox {
     /// - Parameters:
     ///   - message: Measurement name
     ///   - userInfo: Additional info you'd like to see alongside log
-    ///   - serviceInfo: to be deleted
+    ///   - serviceInfo: Will be removed in a future version. Don't use it in new code.
     ///   - category: Category of log. E.g. View Lifecycle.
     ///   - parentEvent: Parent log of current log. May be useful for traces.
-    ///   - fileID: The fileID where the logs occurs. Containts module name and filename. The default is the fileID of the function where you call log.
+    ///   - fileID: The fileID where the logs occurs. Contains module name and filename. The default is the fileID of the function where you call log.
     ///   - function: The function where the logs occurs. The default is the function name from where you call log.
     ///   - line: The line where the logs occurs. The default is the line in function from where you call log.
     /// - Returns: Started measurement
@@ -447,6 +461,7 @@ extension BlackBox {
         BlackBox(loggers: BlackBox.defaultLoggers)
     }
     
+    /// ``OSLogger`` and ``OSSignpostLogger`` with all levels
     public static var defaultLoggers: [BBLoggerProtocol] {
         [
             OSLogger(levels: .allCases),

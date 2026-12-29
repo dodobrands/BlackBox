@@ -1,43 +1,72 @@
-@Tutorial(time: 2) {
-    @Intro(title: "Creating Custom Logger") {
-        If presented loggers doesn't fit your need you can create your very own logger and do whatever you want with it. 
+@Tutorial(time: 5) {
+    @Intro(title: "Creating a Custom Logger") {
+        Send logs to a destination that BlackBox doesn't support. You'll write a logger that prints messages, filter its events by level and add a remote switch.
     }
     
-    @Section(title: "Base Custom Logger") {
+    @Section(title: "Receive events") {
         @ContentAndMedia {
-            In this tutorial we'll create custom logger with base functionality
+            A logger is a type that conforms to ``BlackBox/BBLoggerProtocol``.
         }
         
         @Steps {
             @Step {
-                Create your logger
+                Implement the four methods of the protocol.
                 
-                @Code(name: "", file: "CustomLogger_Base_1.swift")
+                Replace `print` with a call to your destination. BlackBox calls these methods on any thread, also at the same time, so protect mutable state.
+                
+                @Code(name: "PrintLogger.swift", file: "PrintLogger_1.swift")
             }
             
             @Step {
-                Conform it to ``BlackBox/BBLoggerProtocol``
+                Connect the logger at app launch.
                 
-                @Code(name: "", file: "CustomLogger_Base_2.swift")
+                [`defaultLoggers`](doc:BlackBox/BlackBox/defaultLoggers) keeps the console and Instruments. Without them only your logger receives events.
+                
+                @Code(name: "Launch.swift", file: "PrintLogger_Connect_1.swift")
+            }
+        }
+    }
+    
+    @Section(title: "Filter events by level") {
+        @ContentAndMedia {
+            BlackBox passes every event to every logger, so each logger filters levels itself.
+        }
+        
+        @Steps {
+            @Step {
+                Take the levels in the initializer and skip the rest.
+                
+                @Code(name: "PrintLogger.swift", file: "PrintLogger_2.swift")
             }
             
             @Step {
-                Implement methods required by ``BlackBox/BBLoggerProtocol``
+                Choose the levels where you connect the logger.
                 
-                @Code(name: "", file: "CustomLogger_Base_3.swift")
+                @Code(name: "Launch.swift", file: "PrintLogger_Connect_2.swift")
+            }
+        }
+    }
+    
+    @Section(title: "Turn the logger off remotely") {
+        @ContentAndMedia {
+            If you're not sure that a new logger is stable, connect it to a feature flag and turn it off without releasing the app.
+        }
+        
+        @Steps {
+            @Step {
+                Take a closure instead of a `Bool`.
+                
+                The logger calls it for each event, so a changed flag works at once, without a restart.
+                
+                @Code(name: "PrintLogger.swift", file: "PrintLogger_3.swift")
             }
             
             @Step {
-                Redirect received events to whenever you want.
-                For example, show them as alerts inside your app.
+                Read the flag in the closure.
                 
-                @Code(name: "", file: "CustomLogger_Base_4.swift")
-            }
-            
-            @Step {
-                Assing new BlackBox instance with all desired loggers, and yours among them.
+                `remoteFlags` stands for the feature flag service of your app. Make it fast and safe to call from any thread.
                 
-                @Code(name: "", file: "CustomLogger_Base_5.swift")
+                @Code(name: "Launch.swift", file: "PrintLogger_Connect_3.swift")
             }
         }
     }
