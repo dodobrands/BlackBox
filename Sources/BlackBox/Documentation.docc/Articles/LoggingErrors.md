@@ -56,7 +56,7 @@ Swift puts a memory address into the default domain of such a type, and it chang
 NSCocoaErrorDomain 4: The file doesn’t exist.
 ```
 
-> Important: The text depends on the device language and may contain file names and other user data. To find or group such errors, use the domain and the code.
+> Important: The text depends on the language of the app and may contain file names and other user data. To find or group such errors, use the domain and the code.
 
 Other system errors, such as `DecodingError`, are ordinary Swift types. Their message starts with the domain and may include Swift's own description of the error.
 
