@@ -1,5 +1,5 @@
 name: 'Prepare Simulator'
-description: 'Installs the simulator runtime and creates the device if the runner does not have them'
+description: 'Installs the simulator runtime if the runner does not have it'
 
 inputs:
   destination:
@@ -15,28 +15,20 @@ runs:
     env:
       DESTINATION: ${{ inputs.destination }}
     run: |
-      pattern='^platform=(.+) Simulator,name=(.+),OS=(.+)$'
+      pattern='^platform=(.+) Simulator,name=.+,OS=(.+)$'
       if ! [[ $DESTINATION =~ $pattern ]]; then
         echo "::error::Unexpected destination: $DESTINATION"
         exit 1
       fi
       platform="${BASH_REMATCH[1]}"
-      device="${BASH_REMATCH[2]}"
-      version="${BASH_REMATCH[3]}"
+      version="${BASH_REMATCH[2]}"
       runtime="com.apple.CoreSimulator.SimRuntime.$platform-${version//./-}"
 
+      # Do not boot the simulator here: the first boot overloads the runner and slows the build down.
+      # xcodebuild boots it when the tests start
       if xcrun simctl list runtimes --json | jq -e --arg id "$runtime" 'any(.runtimes[]; .identifier == $id and .isAvailable)' > /dev/null; then
         echo "$platform $version is already installed"
       elif ! xcodebuild -downloadPlatform "$platform" -buildVersion "$version" -architectureVariant arm64 | tr '\r' '\n' | tail -5; then
         echo "::error::Could not install the $platform $version simulator runtime"
         exit 1
-      fi
-
-      # Not booted here: the first boot overloads the runner and slows the build down.
-      # xcodebuild boots the simulator when the tests start
-      if xcrun simctl list devices available --json | jq -e --arg id "$runtime" --arg name "$device" 'any(.devices[$id][]?; .name == $name)' > /dev/null; then
-        echo "$device with $platform $version already exists"
-      else
-        echo "Creating $device with $platform $version"
-        xcrun simctl create "$device" "$device" "$runtime"
       fi

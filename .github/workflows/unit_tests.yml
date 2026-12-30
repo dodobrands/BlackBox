@@ -56,7 +56,7 @@ jobs:
         echo "xcresult=$xcresult" >> $GITHUB_OUTPUT
 
         echo "Tested on:"
-        xcrun xcresulttool get test-results summary --path "$xcresult" | jq -c '.devicesAndConfigurations[].device'
+        xcrun xcresulttool get test-results summary --path "$xcresult" | jq -c '.devicesAndConfigurations[]?.device'
 
     - uses: actions/upload-artifact@v7
       with:
