@@ -14,14 +14,14 @@ jobs:
   tests:
     runs-on: xcode-27
 
-    timeout-minutes: 10
+    timeout-minutes: 20
 
     env:
       SCHEME: "BlackBox"
 
     strategy:
       matrix:
-        DESTINATION: ["platform=iOS Simulator,name=iPhone 17", "platform=OS X", "platform=tvOS Simulator,name=Apple TV 4K (4th generation)", "platform=watchOS Simulator,name=Apple Watch Ultra 4 (49mm)"]
+        DESTINATION: ["platform=iOS Simulator,name=iPhone 17,OS=27.3", "platform=OS X", "platform=tvOS Simulator,name=Apple TV 4K (4th generation),OS=27.3", "platform=watchOS Simulator,name=Apple Watch Ultra 4 (49mm),OS=27.3"]
 
     steps:
     - name: Get source code
@@ -29,6 +29,12 @@ jobs:
 
     - name: Prepare Environment for App Build
       uses: ./.github/actions/prepare_env_app_build
+
+    - name: Prepare Simulator
+      if: contains(matrix.DESTINATION, 'Simulator')
+      uses: ./.github/actions/prepare_simulator
+      with:
+        destination: ${{ matrix.DESTINATION }}
 
     - name: Build
       run: |
@@ -48,6 +54,9 @@ jobs:
         -quiet
 
         echo "xcresult=$xcresult" >> $GITHUB_OUTPUT
+
+        echo "Tested on:"
+        xcrun xcresulttool get test-results summary --path "$xcresult" | jq -c '.devicesAndConfigurations[]?.device'
 
     - uses: actions/upload-artifact@v7
       with:

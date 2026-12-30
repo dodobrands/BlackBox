@@ -1,0 +1,34 @@
+name: 'Prepare Simulator'
+description: 'Installs the simulator runtime if the runner does not have it'
+
+inputs:
+  destination:
+    description: "xcodebuild destination, e.g. 'platform=iOS Simulator,name=iPhone 17,OS=27.3'"
+    required: true
+
+runs:
+  using: "composite"
+
+  steps:
+  - name: Prepare Simulator
+    shell: bash
+    env:
+      DESTINATION: ${{ inputs.destination }}
+    run: |
+      pattern='^platform=(.+) Simulator,name=.+,OS=(.+)$'
+      if ! [[ $DESTINATION =~ $pattern ]]; then
+        echo "::error::Unexpected destination: $DESTINATION"
+        exit 1
+      fi
+      platform="${BASH_REMATCH[1]}"
+      version="${BASH_REMATCH[2]}"
+      runtime="com.apple.CoreSimulator.SimRuntime.$platform-${version//./-}"
+
+      # Do not boot the simulator here: the first boot overloads the runner and slows the build down.
+      # xcodebuild boots it when the tests start
+      if xcrun simctl list runtimes --json | jq -e --arg id "$runtime" 'any(.runtimes[]; .identifier == $id and .isAvailable)' > /dev/null; then
+        echo "$platform $version is already installed"
+      elif ! xcodebuild -downloadPlatform "$platform" -buildVersion "$version" -architectureVariant arm64 | tr '\r' '\n' | tail -5; then
+        echo "::error::Could not install the $platform $version simulator runtime"
+        exit 1
+      fi
